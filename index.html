@@ -86,7 +86,7 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
 .spd input{width:110px;height:32px;accent-color:var(--accent)}
 .line{display:flex;align-items:center;gap:12px;padding:6px 12px;background:#fff}
 .tl{display:flex;gap:3px;flex:1;min-width:0}
-.tl button{flex:1;min-width:0;height:30px;padding:0;border-radius:7px;background:#F1ECFB;color:var(--muted);font-size:12px;font-weight:700}
+.tl button{flex:1 0 30px;min-width:30px;height:30px;padding:0;border-radius:7px;background:#F1ECFB;color:var(--muted);font-size:12px;font-weight:700}
 .tl button.past{background:#D9CEFA;color:var(--ink)}
 .tl button.cur{background:var(--accent);color:#fff}
 .tl button.in{box-shadow:inset 0 0 0 2px #F5B400}
@@ -146,6 +146,7 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
     <div class="chips" id="stats"></div>
     <div id="nextCard"></div>
     <div id="levels"></div>
+    <div class="card"><h2>Mes morceaux</h2><p class="help" style="margin:4px 0">Ajoute un morceau à partir d'un fichier MIDI (.mid). Il reste sur cet appareil.</p><div class="grid" id="impGrid"></div><p class="help" id="impMsg" role="status"></p><button class="ghost" id="btnImp">＋ Importer un morceau</button><input type="file" id="impFile" hidden aria-label="Fichier MIDI"></div>
     <div id="revCard"></div>
     <div class="card help">
       <b>Le piano n'est pas détecté ?</b> Vérifie le câble USB, allume le piano, puis clique sur
@@ -153,7 +154,7 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
       Sans piano, tu peux jouer avec le clavier à l'écran (au doigt ou à la souris) ou avec le clavier de l'ordinateur : touches <b>Q S D F G H J K</b> pour les blanches, <b>Z E T Y U</b> pour les noires (sur un clavier AZERTY). Dans les morceaux à deux mains, la rangée du bas <b>W X C V B N ,</b> joue la main gauche. La barre d'espace met en pause.
     </div>
     <div class="btns"><button class="ghost" id="btnParent">👨‍👧 Espace parent</button></div>
-    <p class="muted" style="text-align:center;font-size:13px">Version 4 · 23 décembre</p>
+    <p class="muted" style="text-align:center;font-size:13px">Version 5 · 24 décembre</p>
   </div>
 </section>
 
@@ -242,8 +243,8 @@ const isBlack=m=>[1,3,6,8,10].includes(((m%12)+12)%12);
 const nameOf=m=>NAMES[((m%12)+12)%12];
 const colorOf=m=>COLORS[((m%12)+12)%12]||'#7A7190';
 function parseNote(s){const r=s.match(/^([A-G])(#?)(-?\d)$/);if(!r)throw new Error('note '+s);return 12*(+r[3]+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[r[1]]+(r[2]?1:0);}
-function parseHand(str,hand){let t=0;const ev=[];(str||'').trim().split(/\s+/).filter(Boolean).forEach(tok=>{const p=tok.split('/');const d=parseFloat(p[1]);if(p[0]!=='R')p[0].split('+').forEach(n=>ev.push({midi:parseNote(n),t:t,dur:d,hand:hand}));t+=d;});return {ev:ev,len:t};}
-function parseSong(L){const r=parseHand(L.songR||(L.hand!=='L'?L.song:''),'R'),l=parseHand(L.songL||(L.hand==='L'?L.song:''),'L');return {events:r.ev.concat(l.ev).sort((a,b)=>a.t-b.t||a.midi-b.midi),length:Math.max(r.len,l.len)};}
+function parseHand(str,hand){let t=0;const ev=[];(str||'').trim().split(/\s+/).filter(Boolean).forEach(tok=>{const p=tok.split('/');const d=parseFloat(p[1]);if(p[0]!=='R')p[0].split('+').forEach(n=>{const q=n.split(':');ev.push({midi:parseNote(q[0]),t:t,dur:d,hand:hand,f:q[1]||''});});t+=d;});return {ev:ev,len:t};}
+function parseSong(L){if(L.events)return {events:L.events.map(e=>({midi:e[0],t:e[1],dur:e[2],hand:e[3]?'L':'R'})),length:L.len};const r=parseHand(L.songR||(L.hand!=='L'?L.song:''),'R'),l=parseHand(L.songL||(L.hand==='L'?L.song:''),'L');return {events:r.ev.concat(l.ev).sort((a,b)=>a.t-b.t||a.midi-b.midi),length:Math.max(r.len,l.len)};}
 function fingerOf(m,hand){const rh=[60,62,64,65,67],lh=[55,53,52,50,48];const i=(hand==='L'?lh:rh).indexOf(m);return i<0?'':String(i+1);}
 
 /* ---------- Méthode : niveaux et leçons ---------- */
@@ -298,6 +299,15 @@ const LEVELS=[
    songR:'E4/1 E4/1 F4/1 G4/1 G4/1 F4/1 E4/1 D4/1 C4/1 C4/1 D4/1 E4/1 E4/2 D4/2 E4/1 E4/1 F4/1 G4/1 G4/1 F4/1 E4/1 D4/1 C4/1 C4/1 D4/1 E4/1 D4/2 C4/2',
    songL:'C3+G3/4 D3+G3/4 C3+G3/4 C3+G3/2 D3+G3/2 C3+G3/4 D3+G3/4 C3+G3/4 D3+G3/2 C3+G3/2',
    intro:{title:'Hymne à la joie, à deux mains',text:['Le grand final : la mélodie à droite, les accords à gauche.','Il n\'y a que deux accords : Do + Sol et Ré + Sol. Seul un doigt bouge entre les deux !'],tip:'Main gauche seule, puis main droite seule, puis les deux à 60 %. Prends ton temps.'}}
+ ]},
+ {id:4,title:'Grands morceaux · ouverts à tous',lessons:[
+  {id:'4-1',title:'Le roi de la montagne',type:'play',hand:'R',free:true,bpm:100,
+   song:'A3:1/1 B3:2/1 C4:3/1 D4:4/1 E4:5/1 C4:3/1 E4:5/2 D#4:4/1 B3:2/1 D#4:4/2 D4:4/1 A#3:2/1 D4:4/2 A3:1/1 B3:2/1 C4:3/1 D4:4/1 E4:5/1 C4:3/1 E4:5/2 E4:5/1 D4:4/1 C4:3/1 B3:2/1 A3:1/4',
+   intro:{title:'Dans l\'antre du roi de la montagne',text:['Un morceau d\'Edvard Grieg : quelqu\'un avance sur la pointe des pieds dans la grotte des trolls…','<b>Nouvelle position :</b> le pouce droit va sur le La, juste à gauche du Do du milieu. Un doigt par touche : La, Si, Do, Ré, Mi.','Deux <b>touches noires</b> apparaissent : Ré# et La#. Garde les mêmes doigts (4 et 2), ils glissent juste à côté.'],tip:'Commence lentement et tout doucement, puis accélère un peu à chaque fois. C\'est le secret de ce morceau !'}},
+  {id:'4-2',title:'Le roi de la montagne (2 mains)',type:'play',hand:'B',free:true,bpm:100,
+   songR:'A3:1/1 B3:2/1 C4:3/1 D4:4/1 E4:5/1 C4:3/1 E4:5/2 D#4:4/1 B3:2/1 D#4:4/2 D4:4/1 A#3:2/1 D4:4/2 A3:1/1 B3:2/1 C4:1/1 D4:2/1 E4:3/1 C4:1/1 E4:3/1 A4:5/1 G4:4/1 E4:3/1 C4:1/1 E4:3/1 G4:4/4 A3:1/1 B3:2/1 C4:3/1 D4:4/1 E4:5/1 C4:3/1 E4:5/2 D#4:4/1 B3:2/1 D#4:4/2 D4:4/1 A#3:2/1 D4:4/2 A3:1/1 B3:2/1 C4:1/1 D4:2/1 E4:3/1 C4:1/1 E4:3/1 A4:5/1 E4:5/1 C4:3/1 B3:2/1 C4:3/1 A3:1/4',
+   songL:'A2:5/2 E3:1/2 A2:5/2 E3:1/2 B2:4/4 A#2:4/4 A2:5/2 E3:1/2 A2:5/2 E3:1/2 C3:3/2 E3:1/2 C3:3/2 E3:1/2 A2:5/2 E3:1/2 A2:5/2 E3:1/2 B2:4/4 A#2:4/4 A2:5/2 E3:1/2 A2:5/2 E3:1/2 E3:1/4 A2:5+E3:1/4',
+   intro:{title:'Le roi de la montagne, à deux mains',text:['La main gauche fait les pas du troll : La, Mi, La, Mi… Petit doigt sur La, pouce sur Mi.','À la mesure 5, le pouce droit passe <b>sous</b> les doigts pour jouer le Do : la main monte jusqu\'au La aigu.'],tip:'C\'est plus difficile : une main à la fois, puis les deux à 50 %. La boucle est ton amie.'}}
  ]}
 ];
 const ALL=[];LEVELS.forEach(l=>l.lessons.forEach(x=>{x.level=l.id;ALL.push(x);}));
@@ -319,7 +329,7 @@ function addUser(name,avatar){const id=Date.now().toString(36);const u={id:id,ke
 function removeUser(u){U.list=U.list.filter(x=>x!==u);wr(UKEY,U);delete MEM[u.key];try{localStorage.removeItem(u.key);}catch(e){}}
 function dayKey(off){const d=new Date();d.setDate(d.getDate()-(off||0));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function streak(){let s=0;for(let i=0;i<400;i++){if((P.days[dayKey(i)]||0)>=60)s++;else if(i>0)break;}return s;}
-function unlocked(i){return P.set.all||i===0||(P.stars[ALL[i-1].id]||0)>=2;}
+function unlocked(i){return P.set.all||i===0||ALL[i].free||(P.stars[ALL[i-1].id]||0)>=2;}
 function starsHtml(n){let h='';for(let i=0;i<3;i++)h+=i<n?'★':'☆';return h;}
 
 /* ---------- Son ---------- */
@@ -388,13 +398,13 @@ function renderHome(){
     lv.lessons.forEach(L=>{const i=ALL.indexOf(L),u=unlocked(i),s=P.stars[L.id]||0;
       h+='<button class="tile'+(s>=2?' done':'')+'" data-go="'+L.id+'"'+(u?'':' disabled')+'><span class="n">Leçon '+L.id+(L.type==='quiz'?' · jeu':'')+'</span><span class="t">'+L.title+'</span>'+(u?'<span class="s">'+starsHtml(s)+'</span>':'<span class="k">🔒 Bloquée</span>')+'</button>';});
     h+='</div></div>';});
-  $('#levels').innerHTML=h;
+  $('#levels').innerHTML=h;renderImports();
   const done=ALL.filter(x=>x.type==='play'&&(P.stars[x.id]||0)>=2);
   if(done.length>=2){const d=new Date();const pick=done[(d.getDate()+d.getMonth()*31)%done.length];
     $('#revCard').innerHTML='<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><div class="muted" style="font-size:14px">🔁 Révision du jour</div><h2 style="margin-top:4px">'+pick.title+'</h2></div><button class="ghost" data-go="'+pick.id+'" data-skip="1">Réviser</button></div>';}
   else $('#revCard').innerHTML='';
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b||b.disabled)return;const L=ALL.find(x=>x.id===b.dataset.go);if(!L)return;ac();if(b.dataset.skip)startLesson(L);else openIntro(L);});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b||b.disabled)return;const L=ALL.find(x=>x.id===b.dataset.go)||IMP.find(x=>x.id===b.dataset.go);if(!L)return;ac();if(b.dataset.skip)startLesson(L);else openIntro(L);});
 
 function openIntro(L){
   if(!L.intro){startLesson(L);return;}
@@ -421,6 +431,7 @@ function sizeCanvas(){
   let used=0;['.bar','#opts','#tlRow','#prompt'].forEach(q=>{const e=$('#game '+q);if(e)used+=e.offsetHeight;});
   sh=Math.min(sh,vh-used-125);if(sh<70)sh=0;G.sh=sh;
   sc.style.display=sh?'block':'none';sc.style.height=sh+'px';
+  $('#tl').style.overflowX=G.bars>20?'auto':'hidden';
   [cv,sc].forEach(c=>{const r=c.getBoundingClientRect();c.width=Math.max(1,Math.round(r.width*dpr));c.height=Math.max(1,Math.round(r.height*dpr));});
 }
 window.addEventListener('resize',()=>{if(G&&G.running)sizeCanvas();});
@@ -440,7 +451,7 @@ function startLesson(L,keepMode){
     nextRound();
   }else{
     const s=parseSong(L),mids=s.events.map(e=>e.midi);
-    s.events.forEach(e=>{e.finger=fingerOf(e.midi,e.hand);});
+    s.events.forEach(e=>{e.finger=L.imp?'':e.f||fingerOf(e.midi,e.hand);});
     const lo=12*Math.floor(Math.min.apply(null,mids)/12);
     const hi=Math.max(lo+24,12*Math.floor(Math.max.apply(null,mids)/12)+12);
     const two=L.hand==='B';
@@ -513,6 +524,7 @@ function tapBar(i){
   else G.from=i*G.beats;
   G.paused=false;rewind();syncCtrls();}
 function drawTimeline(){const c=Math.floor(Math.max(G.start,Math.min(G.cur,G.end-0.01))/G.beats),k=c+'|'+(G.loop?G.loop.a+'-'+G.loop.b:'');if(k===G.tlKey)return;G.tlKey=k;
+  if(G.bars>20){const t=$('#tl'),b=t.children[c];if(b)t.scrollLeft=b.offsetLeft-t.offsetLeft-t.clientWidth/3;}
   Array.from($('#tl').children).forEach((b,i)=>{b.className=(i===c?'cur ':i<c&&!G.loop?'past ':'')+(G.loop&&i>=G.loop.a&&i<=G.loop.b?'in':'');});}
 
 function loop(now){
@@ -606,7 +618,7 @@ function finish(){
   let sh='';for(let i=0;i<3;i++)sh+='<span class="'+(i<stars?'on':'off')+'">★</span>';$('#resStars').innerHTML=sh;$('#resStars').style.display=partial?'none':'block';
   $('#resMsg').textContent=msg;$('#resStats').textContent=stat;
   $('#resTip').innerHTML=tip;$('#resTip').style.display=tip?'block':'none';
-  const i=ALL.indexOf(L),nx=ALL[i+1];
+  const i=ALL.indexOf(L),nx=i<0?null:ALL[i+1];
   const nb=$('#btnResNext');nb.style.display=nx?'inline-block':'none';nb.disabled=!(nx&&unlocked(i+1));
   nb.textContent=nx&&unlocked(i+1)?'Leçon suivante →':'🔒 2 étoiles pour débloquer la suite';
   nb.onclick=()=>{if(nx)openIntro(nx);};
@@ -617,7 +629,7 @@ $('#btnResMenu').onclick=()=>{renderHome();show('home');};
 
 /* ---------- Dessin : clavier et notes qui tombent ---------- */
 const INK='#2B2340',HANDCOL={R:'#6C4CE0',L:'#0E8F8A'},FONT='ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif';
-const colEv=e=>G.showColors?colorOf(e.midi):HANDCOL[e.hand];
+const colEv=e=>G.showColors&&!isBlack(e.midi)?colorOf(e.midi):HANDCOL[e.hand];
 function layoutKeys(lo,hi,y0,w,h){
   const whites=[];for(let m=lo;m<=hi;m++)if(!isBlack(m))whites.push(m);
   const ww=w/whites.length,key={};
@@ -645,10 +657,11 @@ function drawKeys(geo,targets,labels,now){
   }
   for(let m=geo.lo;m<=geo.hi;m++){const k=geo.key[m];if(!k||!k.black)continue;
     let fill=INK;const f=G.flash[m];
-    if(targets[m])fill=targets[m].col;
+    const T=targets[m];if(T)fill='#F5B400';
     if(pressed.has(m))fill='#6C5F8C';
     if(f&&now-f.t<350)fill=f.ok?'#2BB673':'#E5484D';
-    ctx.fillStyle=fill;rr(ctx,k.x,y0,k.w,bh,4);ctx.fill();}
+    ctx.fillStyle=fill;rr(ctx,k.x,y0,k.w,bh,4);ctx.fill();if(T){ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.stroke();}
+    if(T&&T.finger&&!T.soft){const r=clamp(k.w*0.34,7,13);ctx.textAlign='center';ctx.fillStyle=INK;ctx.beginPath();ctx.arc(k.x+k.w/2,y0+bh-r-6,r,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='800 '+Math.round(r*1.3)+'px '+FONT;ctx.fillText(T.finger,k.x+k.w/2,y0+bh-6-r*0.54);}}
 }
 
 function draw(now){
@@ -717,7 +730,7 @@ function drawQuiz(W,H,now){
 
 /* ---------- Partition ---------- */
 /* Contours des symboles : police Bravura (Steinberg, licence SIL OFL 1.1) */
-const GLYPH={"gclef": {"d": "M376 415C374 427 376 428 382 434C490 535 572 662 572 815C572 902 548 988 507 1048C492 1070 466 1098 455 1098C441 1098 410 1072 390 1050C316 968 292 843 292 739C292 681 299 616 306 575C308 563 309 561 297 551C153 432 0 289 0 87C0 -87 119 -252 364 -252C387 -252 413 -250 433 -246C444 -244 446 -243 448 -255C460 -322 475 -409 475 -456C475 -604 375 -622 316 -622C262 -622 236 -606 236 -593C236 -586 245 -583 268 -576C299 -567 335 -540 335 -482C335 -427 300 -380 239 -380C172 -380 132 -433 132 -495C132 -560 171 -658 322 -658C389 -658 519 -628 519 -458C519 -401 501 -306 490 -244C488 -232 489 -233 503 -227C604 -187 671 -102 671 11C671 139 577 252 430 252C404 252 404 252 401 270ZM470 943C503 943 530 916 530 861C530 750 435 660 356 591C349 585 345 586 343 599C339 625 337 659 337 691C337 847 409 943 470 943ZM361 262C364 243 364 244 346 238C258 208 201 129 201 44C201 -46 248 -110 316 -133C324 -136 336 -139 343 -139C351 -139 355 -134 355 -128C355 -121 347 -118 340 -115C298 -97 268 -54 268 -8C268 49 307 92 368 109C384 113 386 112 388 101L438 -197C440 -208 439 -208 424 -211C408 -214 388 -216 368 -216C193 -216 80 -119 80 20C80 79 90 158 173 252C233 319 279 356 326 394C336 402 338 401 340 390ZM430 103C428 115 429 118 441 117C522 110 589 42 589 -46C589 -109 551 -160 495 -188C483 -194 481 -194 479 -182Z", "w": 671}, "fclef": {"d": "M252 262C78 262 0 135 0 39C0 -41 42 -110 123 -110C186 -110 229 -66 229 -4C229 60 182 100 133 100C106 100 96 93 83 93C70 93 67 101 67 111C67 151 127 224 229 224C335 224 381 120 381 -37C381 -316 243 -472 10 -605C1 -610 -5 -615 -5 -623C-5 -629 -1 -635 8 -635C13 -635 19 -633 25 -630C271 -510 531 -332 531 -28C531 146 425 262 252 262ZM629 180C598 180 574 156 574 125C574 94 598 70 629 70C660 70 684 94 684 125C684 156 660 180 629 180ZM630 -71C599 -71 576 -94 576 -125C576 -156 599 -179 630 -179C661 -179 684 -156 684 -125C684 -94 661 -71 630 -71Z", "w": 679}, "t2": {"d": "M421 -91C421 -79 416 -77 409 -77C401 -77 398 -81 396 -88L395 -89C385 -114 377 -133 356 -133C351 -133 346 -132 339 -130C326 -125 319 -124 309 -119C289 -111 242 -95 201 -95C188 -95 175 -97 164 -101C186 -65 271 -35 293 -29C363 -10 426 19 426 102C426 208 322 254 229 254C159 254 97 248 48 191C31 170 20 145 20 118C20 104 23 90 29 75C44 44 75 20 111 20C172 20 181 83 181 108C181 168 112 171 112 191C114 205 132 229 191 229C280 229 281 162 281 133C281 42 206 -27 134 -71C79 -106 40 -155 23 -220L22 -223C22 -236 33 -257 48 -257C70 -257 82 -196 141 -196C181 -196 196 -250 285 -250C328 -250 405 -246 421 -91Z", "w": 426}, "t3": {"d": "M213 248C212 248 211 248 209 248L202 249C201 249 199 249 198 249C112 249 26 192 26 139C26 106 45 62 107 58H112C156 58 178 90 178 123V131C175 168 150 170 145 172C140 174 125 172 125 186V190C127 207 158 215 167 215C252 215 260 162 260 138V131C260 57 201 28 138 25C128 24 114 19 114 8C114 -4 131 -4 139 -4C254 -4 263 -82 263 -95C263 -201 209 -213 187 -213C183 -213 179 -212 178 -212C170 -211 151 -211 150 -196V-191C150 -169 172 -154 173 -125C173 -83 144 -53 101 -53C97 -53 94 -53 90 -54C73 -57 54 -67 42 -80C25 -95 20 -119 20 -141C22 -219 93 -249 191 -251H200C299 -251 401 -200 401 -112V-105C399 -76 392 -57 373 -35C367 -27 359 -20 349 -14L328 -2L295 7C290 8 287 8 285 12C284 14 284 15 284 17C284 21 285 25 288 26C299 29 310 30 319 35C359 54 380 80 380 126C380 218 255 245 213 248Z", "w": 401}, "t4": {"d": "M362 -74V140C362 148 361 157 350 157C341 157 336 155 330 148L235 33C231 28 226 22 226 10V-74H91C171 -6 331 221 334 233L335 236C335 245 328 251 320 251C311 251 270 249 252 249C234 249 189 251 181 251C172 251 158 248 158 232C158 108 60 -31 30 -73L24 -81C24 -81 24 -82 24 -82L23 -83C21 -88 20 -92 20 -95C20 -105 28 -112 40 -112H226V-175C226 -202 204 -210 186 -210C170 -210 163 -219 163 -229C163 -239 167 -250 182 -250H395C405 -250 415 -243 415 -229C415 -215 403 -209 393 -209C383 -209 362 -203 362 -171V-112H435C445 -112 450 -105 450 -93C450 -81 446 -74 435 -74Z", "w": 450}, "n4": {"d": "M216 125C83 125 0 70 0 2C0 -65 57 -125 206 -125C370 -125 422 -68 422 2C422 73 309 125 216 125ZM111 63C122 98 159 103 190 103C259 103 314 29 314 -31C314 -62 301 -90 268 -98C258 -101 247 -102 237 -102C201 -102 164 -78 143 -50C123 -27 108 7 108 39C108 47 109 55 111 63Z", "w": 422}, "n2": {"d": "M97 -125C262 -125 295 9 295 42C295 93 254 125 196 125C47 125 0 10 0 -42C0 -95 42 -125 97 -125ZM75 -87C54 -87 42 -76 35 -64C32 -58 29 -51 29 -44C29 5 174 84 221 84C240 84 251 75 258 63C261 57 264 51 264 44C264 1 123 -87 75 -87Z", "w": 295}, "n1": {"d": "M97 -125C186 -125 295 -43 295 42C295 93 255 125 198 125C88 125 0 44 0 -42C0 -94 43 -125 97 -125Z", "w": 295}, "r4": {"d": "M282 -109V-17C282 -2 270 9 256 9H26C11 9 0 -2 0 -17V-109C0 -123 11 -135 26 -135H256C270 -135 282 -123 282 -109Z", "w": 282}, "r2": {"d": "M282 24V116C282 131 270 142 256 142H26C11 142 0 131 0 116V24C0 10 11 -2 26 -2H256C270 -2 282 10 282 24Z", "w": 282}, "r1": {"d": "M78 -38C94 -58 108 -77 121 -98C123 -102 127 -110 127 -112C127 -113 127 -115 126 -116C124 -120 120 -121 115 -121C111 -121 103 -119 99 -118C98 -118 96 -118 95 -118L87 -115C35 -115 1 -162 1 -211C1 -261 44 -310 117 -366C125 -372 135 -375 143 -375C150 -375 157 -373 158 -369C159 -366 160 -364 160 -362C160 -353 152 -345 144 -338C131 -338 120 -311 118 -302C115 -294 114 -285 114 -276C114 -235 135 -203 177 -203C206 -203 239 -214 256 -220L257 -221C261 -222 263 -222 265 -222C268 -222 270 -221 270 -218C270 -206 244 -173 233 -161C195 -115 164 -78 164 -22C164 -21 164 -20 164 -19L165 -12C165 -11 165 -10 165 -9C169 49 205 97 231 138C234 143 235 148 235 153C235 163 231 172 231 172C231 172 83 348 66 365C61 370 54 373 48 373C38 373 28 366 28 352C28 347 29 342 32 336C36 325 93 274 93 202C93 165 78 122 33 75C23 65 19 54 19 46C19 32 29 22 29 22Z", "w": 270}, "r05": {"d": "M134 107C134 144 104 174 67 174C30 174 0 144 0 107C0 86 12 68 27 56C43 45 62 39 81 39C95 39 109 42 120 46C134 50 143 54 156 61C158 62 160 62 161 62C165 62 166 58 166 53C166 50 166 46 165 42C162 27 90 -172 72 -238C72 -250 95 -251 101 -251C112 -251 126 -249 136 -241C139 -239 237 112 237 112C241 130 246 146 247 151C247 161 237 166 235 167C233 167 230 167 224 163C217 157 167 97 134 97Z", "w": 247}, "fu": {"d": "M238 -790C238 -790 264 -695 264 -617C264 -492 212 -374 149 -274C98 -195 56 -109 40 -13C37 3 29 9 19 9C8 9 0 6 0 -6V-245C66 -257 161 -393 197 -478C212 -512 221 -569 221 -628C221 -673 214 -720 197 -765C195 -771 194 -776 194 -780C194 -796 204 -805 210 -809C216 -813 233 -807 238 -790Z", "w": 264}, "fd": {"d": "M240 760C254 718 261 668 261 623C261 564 236 480 221 446C184 362 134 281 0 236V1C0 -9 8 -14 16 -14C25 -14 38 -8 40 8C57 103 131 190 182 269C245 368 306 487 306 612C306 690 286 761 278 793C275 804 269 808 262 808C247 808 230 789 240 760Z", "w": 306}, "sharp": {"d": "M237 118C244 121 249 129 249 135V206C249 211 246 214 242 214C240 214 239 214 237 213C237 213 217 205 212 204C205 204 198 209 198 217V339C198 345 192 350 184 350C174 350 168 345 168 339V209C167 199 164 186 155 180C143 173 109 159 92 155C83 155 80 167 80 175V295C80 301 73 306 66 306C56 306 50 301 50 295V160C50 146 44 136 38 133C32 130 12 122 12 122C5 120 0 112 0 106V35C0 29 3 26 9 26L11 27C12 27 27 33 35 37L36 38C44 38 50 28 50 20V-79C50 -90 45 -99 39 -102C33 -104 12 -113 12 -113C5 -115 0 -123 0 -129V-200C0 -206 3 -209 9 -209L11 -208C12 -208 26 -202 35 -199C36 -198 37 -198 38 -198C45 -198 50 -209 50 -214V-337C50 -343 56 -348 63 -348C73 -348 80 -343 80 -337V-198C80 -185 85 -178 90 -176L151 -151C151 -151 152 -151 152 -151L154 -150C163 -150 168 -162 168 -168V-293C168 -299 174 -304 181 -304C192 -304 198 -299 198 -293V-151C198 -143 202 -131 209 -128C216 -125 237 -117 237 -117C244 -114 249 -106 249 -100V-29C249 -24 246 -21 242 -21C240 -21 239 -21 237 -22L211 -32C205 -32 198 -26 198 -14V79C198 86 203 105 211 108ZM168 -45C162 -65 115 -85 92 -85C86 -85 81 -83 80 -80C78 -76 77 -54 77 -30C77 1 78 36 80 44C82 61 128 82 153 82C160 82 166 80 168 76C170 71 172 46 172 19C172 -8 170 -36 168 -45Z", "w": 249}};
+const GLYPH={"gclef": {"d": "M376 415C374 427 376 428 382 434C490 535 572 662 572 815C572 902 548 988 507 1048C492 1070 466 1098 455 1098C441 1098 410 1072 390 1050C316 968 292 843 292 739C292 681 299 616 306 575C308 563 309 561 297 551C153 432 0 289 0 87C0 -87 119 -252 364 -252C387 -252 413 -250 433 -246C444 -244 446 -243 448 -255C460 -322 475 -409 475 -456C475 -604 375 -622 316 -622C262 -622 236 -606 236 -593C236 -586 245 -583 268 -576C299 -567 335 -540 335 -482C335 -427 300 -380 239 -380C172 -380 132 -433 132 -495C132 -560 171 -658 322 -658C389 -658 519 -628 519 -458C519 -401 501 -306 490 -244C488 -232 489 -233 503 -227C604 -187 671 -102 671 11C671 139 577 252 430 252C404 252 404 252 401 270ZM470 943C503 943 530 916 530 861C530 750 435 660 356 591C349 585 345 586 343 599C339 625 337 659 337 691C337 847 409 943 470 943ZM361 262C364 243 364 244 346 238C258 208 201 129 201 44C201 -46 248 -110 316 -133C324 -136 336 -139 343 -139C351 -139 355 -134 355 -128C355 -121 347 -118 340 -115C298 -97 268 -54 268 -8C268 49 307 92 368 109C384 113 386 112 388 101L438 -197C440 -208 439 -208 424 -211C408 -214 388 -216 368 -216C193 -216 80 -119 80 20C80 79 90 158 173 252C233 319 279 356 326 394C336 402 338 401 340 390ZM430 103C428 115 429 118 441 117C522 110 589 42 589 -46C589 -109 551 -160 495 -188C483 -194 481 -194 479 -182Z", "w": 671}, "fclef": {"d": "M252 262C78 262 0 135 0 39C0 -41 42 -110 123 -110C186 -110 229 -66 229 -4C229 60 182 100 133 100C106 100 96 93 83 93C70 93 67 101 67 111C67 151 127 224 229 224C335 224 381 120 381 -37C381 -316 243 -472 10 -605C1 -610 -5 -615 -5 -623C-5 -629 -1 -635 8 -635C13 -635 19 -633 25 -630C271 -510 531 -332 531 -28C531 146 425 262 252 262ZM629 180C598 180 574 156 574 125C574 94 598 70 629 70C660 70 684 94 684 125C684 156 660 180 629 180ZM630 -71C599 -71 576 -94 576 -125C576 -156 599 -179 630 -179C661 -179 684 -156 684 -125C684 -94 661 -71 630 -71Z", "w": 679}, "t2": {"d": "M421 -91C421 -79 416 -77 409 -77C401 -77 398 -81 396 -88L395 -89C385 -114 377 -133 356 -133C351 -133 346 -132 339 -130C326 -125 319 -124 309 -119C289 -111 242 -95 201 -95C188 -95 175 -97 164 -101C186 -65 271 -35 293 -29C363 -10 426 19 426 102C426 208 322 254 229 254C159 254 97 248 48 191C31 170 20 145 20 118C20 104 23 90 29 75C44 44 75 20 111 20C172 20 181 83 181 108C181 168 112 171 112 191C114 205 132 229 191 229C280 229 281 162 281 133C281 42 206 -27 134 -71C79 -106 40 -155 23 -220L22 -223C22 -236 33 -257 48 -257C70 -257 82 -196 141 -196C181 -196 196 -250 285 -250C328 -250 405 -246 421 -91Z", "w": 426}, "t3": {"d": "M213 248C212 248 211 248 209 248L202 249C201 249 199 249 198 249C112 249 26 192 26 139C26 106 45 62 107 58H112C156 58 178 90 178 123V131C175 168 150 170 145 172C140 174 125 172 125 186V190C127 207 158 215 167 215C252 215 260 162 260 138V131C260 57 201 28 138 25C128 24 114 19 114 8C114 -4 131 -4 139 -4C254 -4 263 -82 263 -95C263 -201 209 -213 187 -213C183 -213 179 -212 178 -212C170 -211 151 -211 150 -196V-191C150 -169 172 -154 173 -125C173 -83 144 -53 101 -53C97 -53 94 -53 90 -54C73 -57 54 -67 42 -80C25 -95 20 -119 20 -141C22 -219 93 -249 191 -251H200C299 -251 401 -200 401 -112V-105C399 -76 392 -57 373 -35C367 -27 359 -20 349 -14L328 -2L295 7C290 8 287 8 285 12C284 14 284 15 284 17C284 21 285 25 288 26C299 29 310 30 319 35C359 54 380 80 380 126C380 218 255 245 213 248Z", "w": 401}, "t4": {"d": "M362 -74V140C362 148 361 157 350 157C341 157 336 155 330 148L235 33C231 28 226 22 226 10V-74H91C171 -6 331 221 334 233L335 236C335 245 328 251 320 251C311 251 270 249 252 249C234 249 189 251 181 251C172 251 158 248 158 232C158 108 60 -31 30 -73L24 -81C24 -81 24 -82 24 -82L23 -83C21 -88 20 -92 20 -95C20 -105 28 -112 40 -112H226V-175C226 -202 204 -210 186 -210C170 -210 163 -219 163 -229C163 -239 167 -250 182 -250H395C405 -250 415 -243 415 -229C415 -215 403 -209 393 -209C383 -209 362 -203 362 -171V-112H435C445 -112 450 -105 450 -93C450 -81 446 -74 435 -74Z", "w": 450}, "n4": {"d": "M216 125C83 125 0 70 0 2C0 -65 57 -125 206 -125C370 -125 422 -68 422 2C422 73 309 125 216 125ZM111 63C122 98 159 103 190 103C259 103 314 29 314 -31C314 -62 301 -90 268 -98C258 -101 247 -102 237 -102C201 -102 164 -78 143 -50C123 -27 108 7 108 39C108 47 109 55 111 63Z", "w": 422}, "n2": {"d": "M97 -125C262 -125 295 9 295 42C295 93 254 125 196 125C47 125 0 10 0 -42C0 -95 42 -125 97 -125ZM75 -87C54 -87 42 -76 35 -64C32 -58 29 -51 29 -44C29 5 174 84 221 84C240 84 251 75 258 63C261 57 264 51 264 44C264 1 123 -87 75 -87Z", "w": 295}, "n1": {"d": "M97 -125C186 -125 295 -43 295 42C295 93 255 125 198 125C88 125 0 44 0 -42C0 -94 43 -125 97 -125Z", "w": 295}, "r4": {"d": "M282 -109V-17C282 -2 270 9 256 9H26C11 9 0 -2 0 -17V-109C0 -123 11 -135 26 -135H256C270 -135 282 -123 282 -109Z", "w": 282}, "r2": {"d": "M282 24V116C282 131 270 142 256 142H26C11 142 0 131 0 116V24C0 10 11 -2 26 -2H256C270 -2 282 10 282 24Z", "w": 282}, "r1": {"d": "M78 -38C94 -58 108 -77 121 -98C123 -102 127 -110 127 -112C127 -113 127 -115 126 -116C124 -120 120 -121 115 -121C111 -121 103 -119 99 -118C98 -118 96 -118 95 -118L87 -115C35 -115 1 -162 1 -211C1 -261 44 -310 117 -366C125 -372 135 -375 143 -375C150 -375 157 -373 158 -369C159 -366 160 -364 160 -362C160 -353 152 -345 144 -338C131 -338 120 -311 118 -302C115 -294 114 -285 114 -276C114 -235 135 -203 177 -203C206 -203 239 -214 256 -220L257 -221C261 -222 263 -222 265 -222C268 -222 270 -221 270 -218C270 -206 244 -173 233 -161C195 -115 164 -78 164 -22C164 -21 164 -20 164 -19L165 -12C165 -11 165 -10 165 -9C169 49 205 97 231 138C234 143 235 148 235 153C235 163 231 172 231 172C231 172 83 348 66 365C61 370 54 373 48 373C38 373 28 366 28 352C28 347 29 342 32 336C36 325 93 274 93 202C93 165 78 122 33 75C23 65 19 54 19 46C19 32 29 22 29 22Z", "w": 270}, "r05": {"d": "M134 107C134 144 104 174 67 174C30 174 0 144 0 107C0 86 12 68 27 56C43 45 62 39 81 39C95 39 109 42 120 46C134 50 143 54 156 61C158 62 160 62 161 62C165 62 166 58 166 53C166 50 166 46 165 42C162 27 90 -172 72 -238C72 -250 95 -251 101 -251C112 -251 126 -249 136 -241C139 -239 237 112 237 112C241 130 246 146 247 151C247 161 237 166 235 167C233 167 230 167 224 163C217 157 167 97 134 97Z", "w": 247}, "fu": {"d": "M238 -790C238 -790 264 -695 264 -617C264 -492 212 -374 149 -274C98 -195 56 -109 40 -13C37 3 29 9 19 9C8 9 0 6 0 -6V-245C66 -257 161 -393 197 -478C212 -512 221 -569 221 -628C221 -673 214 -720 197 -765C195 -771 194 -776 194 -780C194 -796 204 -805 210 -809C216 -813 233 -807 238 -790Z", "w": 264}, "fd": {"d": "M240 760C254 718 261 668 261 623C261 564 236 480 221 446C184 362 134 281 0 236V1C0 -9 8 -14 16 -14C25 -14 38 -8 40 8C57 103 131 190 182 269C245 368 306 487 306 612C306 690 286 761 278 793C275 804 269 808 262 808C247 808 230 789 240 760Z", "w": 306}, "sharp": {"d": "M237 118C244 121 249 129 249 135V206C249 211 246 214 242 214C240 214 239 214 237 213C237 213 217 205 212 204C205 204 198 209 198 217V339C198 345 192 350 184 350C174 350 168 345 168 339V209C167 199 164 186 155 180C143 173 109 159 92 155C83 155 80 167 80 175V295C80 301 73 306 66 306C56 306 50 301 50 295V160C50 146 44 136 38 133C32 130 12 122 12 122C5 120 0 112 0 106V35C0 29 3 26 9 26L11 27C12 27 27 33 35 37L36 38C44 38 50 28 50 20V-79C50 -90 45 -99 39 -102C33 -104 12 -113 12 -113C5 -115 0 -123 0 -129V-200C0 -206 3 -209 9 -209L11 -208C12 -208 26 -202 35 -199C36 -198 37 -198 38 -198C45 -198 50 -209 50 -214V-337C50 -343 56 -348 63 -348C73 -348 80 -343 80 -337V-198C80 -185 85 -178 90 -176L151 -151C151 -151 152 -151 152 -151L154 -150C163 -150 168 -162 168 -168V-293C168 -299 174 -304 181 -304C192 -304 198 -299 198 -293V-151C198 -143 202 -131 209 -128C216 -125 237 -117 237 -117C244 -114 249 -106 249 -100V-29C249 -24 246 -21 242 -21C240 -21 239 -21 237 -22L211 -32C205 -32 198 -26 198 -14V79C198 86 203 105 211 108ZM168 -45C162 -65 115 -85 92 -85C86 -85 81 -83 80 -80C78 -76 77 -54 77 -30C77 1 78 36 80 44C82 61 128 82 153 82C160 82 166 80 168 76C170 71 172 46 172 19C172 -8 170 -36 168 -45Z", "w": 249}, "r025": {"d": "M208 111C208 149 178 179 140 179C103 179 72 149 72 111C72 70 114 43 152 43C179 43 207 52 230 65C233 66 235 67 237 67C240 67 242 65 242 60C242 44 191 -105 184 -120C176 -139 149 -151 135 -151C136 -147 136 -144 136 -141C136 -103 105 -73 68 -73C30 -73 0 -103 0 -141C0 -182 42 -209 80 -209C106 -209 132 -200 155 -188C157 -188 159 -190 159 -194L158 -195C158 -196 158 -196 158 -196L63 -479C63 -479 63 -480 63 -480L62 -481C62 -490 71 -500 93 -500C122 -500 127 -488 131 -477L247 -96C273 -11 292 56 292 56C292 56 317 144 319 157C319 159 320 160 320 161C320 167 312 171 310 172C305 172 302 170 299 168C292 162 242 102 208 101Z", "w": 320}, "fu2": {"d": "M272 -796C276 -791 279 -734 279 -686V-664C279 -622 268 -581 250 -544C250 -541 249 -539 249 -535C249 -533 249 -531 250 -528C253 -522 275 -462 275 -401C275 -388 274 -377 272 -365C262 -297 236 -269 164 -191C110 -133 54 -117 37 -11C35 0 23 2 17 2C11 2 0 -1 0 -8V-396H5C67 -398 138 -400 207 -540C230 -588 239 -637 239 -689C239 -718 236 -748 231 -778C230 -782 230 -784 230 -787C230 -800 238 -813 252 -813C259 -813 266 -809 272 -796ZM209 -459C193 -434 176 -414 155 -390C108 -336 62 -312 41 -230C40 -229 40 -228 40 -227C40 -223 46 -217 54 -217H62C123 -217 177 -273 210 -322C228 -348 237 -379 237 -411C237 -418 237 -424 236 -431C234 -439 234 -449 229 -457C228 -460 221 -463 216 -463C213 -463 211 -462 209 -459Z", "w": 279}, "fd2": {"d": "M240 786C255 702 255 611 217 533C148 393 67 390 5 388H0V1C0 -4 7 -9 17 -9C24 -9 35 -7 37 4C61 158 258 201 282 358C284 369 285 381 285 394C285 455 263 515 260 521C259 523 259 525 259 528C259 532 260 534 260 537C296 612 297 710 281 790C276 813 269 812 257 812C245 811 237 803 240 786ZM226 456C231 456 238 453 239 449C244 442 244 432 246 424C247 417 247 410 247 404C247 371 238 341 220 315C187 266 123 210 62 210H54C46 210 40 215 40 220C40 221 40 222 41 223C62 305 118 328 165 383C186 406 203 426 219 452C221 455 223 456 226 456Z", "w": 290.89515815112236}, "t5": {"d": "M76 59C76 59 80 115 81 124C82 132 87 137 96 137H100C110 135 157 128 198 128C337 128 342 208 342 224C342 237 339 245 328 245C315 245 237 236 205 236C173 236 87 244 70 246C52 246 47 237 46 229L35 7V5C35 -8 45 -10 55 -10C65 -10 66 -1 77 10C87 20 111 43 145 43C179 43 248 24 248 -87C248 -197 189 -211 163 -211C155 -211 147 -211 140 -208C135 -205 129 -201 128 -194C128 -187 135 -183 140 -180C163 -166 178 -141 178 -113C178 -69 143 -35 100 -35C46 -35 24 -74 21 -109C20 -115 20 -121 20 -127C20 -210 74 -251 197 -251C317 -251 383 -177 383 -87C383 4 309 78 218 78C160 78 117 68 85 49C83 48 81 48 80 48C76 48 76 52 76 55Z", "w": 383}, "t6": {"d": "M305 83C347 83 385 116 385 159C385 163 385 166 384 170C374 234 296 251 242 251C166 250 95 213 59 145C37 103 20 50 20 3V-1C21 -47 29 -99 51 -139C92 -213 141 -249 225 -249C270 -249 320 -242 356 -213C391 -185 414 -140 414 -95C414 -17 340 50 263 50C231 50 198 38 172 15C170 13 168 13 166 13C160 13 157 21 157 37C160 222 219 227 240 227C260 227 273 222 273 212C273 198 254 186 248 174C243 165 241 155 241 145C241 130 246 115 256 104C263 91 292 83 305 83ZM222 2C254 2 281 -48 281 -110C281 -172 254 -222 222 -222C190 -222 164 -172 164 -110C164 -48 190 2 222 2Z", "w": 414}, "t7": {"d": "M421 204C421 231 421 244 404 244C403 244 387 240 383 233C376 221 362 164 337 164C312 164 265 249 182 249C124 249 109 226 95 213C81 200 75 196 68 195C60 195 47 209 42 219C40 223 35 226 30 226C25 226 20 223 20 214V49C20 49 21 33 31 33C39 33 42 42 46 53C56 78 69 136 114 136C154 136 202 61 260 61C288 61 302 76 310 82C313 84 317 86 319 86C323 86 325 83 326 77C326 49 249 -7 189 -78C151 -122 120 -180 120 -219C120 -240 120 -250 139 -250C157 -250 179 -241 204 -241C229 -241 276 -250 286 -250C296 -250 302 -242 302 -213C302 -46 421 97 421 200Z", "w": 421}};
 Object.values(GLYPH).forEach(g=>{g.p=new Path2D(g.d);});
 const LETTER={0:0,1:0,2:1,3:1,4:2,5:3,6:3,7:4,8:4,9:5,10:5,11:6};
 const stepOf=m=>LETTER[m%12]+7*(Math.floor(m/12)-1);
@@ -731,14 +744,15 @@ function buildScore(){
     G.ev.filter(e=>e.hand===hand).forEach(e=>{const l=items[items.length-1];if(l&&Math.abs(l.t-e.t)<0.001)l.notes.push(e);else items.push({t:e.t,dur:e.dur,notes:[e]});});
     const gap=(a,b)=>{while(b-a>0.01){const me=(Math.floor(a/B+1e-6)+1)*B,to=Math.min(b,me);
       if(Math.abs(a%B)<0.001&&Math.abs(to-a-B)<0.001){rests.push({t:a,dur:B,full:true});a=to;continue;}
-      const d=[2,1,0.5].find(x=>x<=to-a+0.001&&Math.abs((a%B)%x)<0.001)||0.5;rests.push({t:a,dur:d});a+=d;}};
+      const d=[2,1,0.5,0.25].find(x=>x<=to-a+0.001&&Math.abs((a%B)%x)<0.001);if(!d){a=Math.min(to,(Math.floor(a*4+0.001)+1)/4);continue;}rests.push({t:a,dur:d});a+=d;}};
     let t=0;items.forEach(i=>{gap(t,i.t);t=i.t+i.dur;});gap(t,G.bars*B);
     const ref=hand==='L'?18:30;
     items.forEach(i=>{i.steps=i.notes.map(e=>stepOf(e.midi));i.avg=(Math.min.apply(null,i.steps)+Math.max.apply(null,i.steps))/2;i.up=i.avg<ref+4;});
     const beams=[];let g=null;
     items.forEach(i=>{if(i.dur>=1){g=null;return;}if(g&&Math.floor(g[0].t+0.001)===Math.floor(i.t+0.001)&&Math.abs(g[g.length-1].t+g[g.length-1].dur-i.t)<0.001)g.push(i);else{g=[i];beams.push(g);}});
     beams.forEach(b=>{if(b.length<2)return;const up=b.reduce((a,i)=>a+i.avg,0)/b.length<ref+4;b.forEach(i=>{i.up=up;i.beam=b;});});
-    return {hand:hand,ref:ref,items:items,rests:rests};});
+    const low=Math.min(ref,...items.map(i=>Math.min.apply(null,i.steps)));
+    return {hand:hand,ref:ref,items:items,rests:rests,ny:clamp((ref-low)/2+1.85,3.1,3.95),fast:items.some(i=>i.dur<0.5)};});
   return staves;
 }
 function drawScore(now){
@@ -746,7 +760,7 @@ function drawScore(now){
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
   const s=two?H/22:Math.min(16,H/11.5),bottoms=two?[8*s,18*s]:[(H-11.5*s)/2+7.4*s];
   const top=bottoms[0]-4*s,bot=bottoms[bottoms.length-1];
-  const headL=10+s*3.4,head=headL+s*2.6,x0=Math.max(head+s*3.2,W*0.2),ppb=Math.max(48,s*6.4),X=t=>x0+(t-G.cur)*ppb;
+  const headL=10+s*3.4,head=headL+s*2.6,x0=Math.max(head+s*3.2,W*0.2),ppb=Math.max(48,s*(S.some(q=>q.fast)?9.5:6.4)),X=t=>x0+(t-G.cur)*ppb;
   const cs=G.mode==='wait'&&!G.demo?G.steps[G.idx]:null;
   if(G.loop){c.fillStyle='rgba(245,180,0,.16)';c.fillRect(X(G.start)-s*1.7,0,(G.end-G.start)*ppb,H);}
   c.fillStyle='rgba(108,76,224,.16)';rr(c,x0-s*1.1,2,s*2.2,H-4,s);c.fill();
@@ -756,7 +770,7 @@ function drawScore(now){
   S.forEach((st,si)=>{
     const yb=bottoms[si],Y=q=>yb-(q-st.ref)*s/2;
     st.rests.forEach(r=>{const x=r.full?X(r.t+G.beats/2)-s*0.9:X(r.t);if(x<-20||x>W+20)return;
-      if(r.full)glyph(c,'r4',x,yb-3*s,s,'#B0A9C0',true);else glyph(c,r.dur===2?'r2':r.dur===1?'r1':'r05',x,yb-2*s,s,'#8B849C',true);});
+      if(r.full)glyph(c,'r4',x,yb-3*s,s,'#B0A9C0',true);else glyph(c,r.dur===2?'r2':r.dur===1?'r1':r.dur===0.5?'r05':'r025',x,yb-2*s,s,'#8B849C',true);});
     st.items.forEach(it=>{
       const x=X(it.t);if(x<-60||x>W+60)return;
       const e0=it.notes[0],faded=e0.state==='out'||(e0.auto&&!G.demo);
@@ -767,8 +781,8 @@ function drawScore(now){
         if(it.beam)tip=it.up?Math.min.apply(null,it.beam.map(i=>Y(Math.max.apply(null,i.steps))))-s*3.3:Math.max.apply(null,it.beam.map(i=>Y(Math.min.apply(null,i.steps))))+s*3.3;
         else tip=it.up?Y(hi)-s*3.5:Y(lo)+s*3.5;
         const from=it.up?Y(lo):Y(hi);c.fillStyle=INK;c.fillRect(sx-0.8,Math.min(from,tip),1.6,Math.abs(tip-from));
-        if(it.beam){const n=it.beam[it.beam.indexOf(it)+1];if(n)c.fillRect(sx-0.8,it.up?tip:tip-s*0.5,(n.t-it.t)*ppb+1.6,s*0.5);}
-        else if(it.dur<1)glyph(c,it.up?'fu':'fd',sx-0.8,tip,s,INK);
+        if(it.beam){const n=it.beam[it.beam.indexOf(it)+1];if(n)c.fillRect(sx-0.8,it.up?tip:tip-s*0.5,(n.t-it.t)*ppb+1.6,s*0.5);if(n&&it.dur<=0.25&&n.dur<=0.25)c.fillRect(sx-0.8,it.up?tip+s*0.75:tip-s*1.25,(n.t-it.t)*ppb+1.6,s*0.5);}
+        else if(it.dur<1)glyph(c,it.dur<=0.25?(it.up?'fu2':'fd2'):it.up?'fu':'fd',sx-0.8,tip,s,INK);
       }
       it.notes.forEach((e,i)=>{
         const y=Y(it.steps[i]);ledgers(c,x,it.steps[i],st.ref,yb,s);
@@ -778,9 +792,9 @@ function drawScore(now){
         if(next||snd){c.fillStyle=hexA(colEv(e),0.28);c.beginPath();c.arc(x,y,s*1.25,0,7);c.fill();}
         glyph(c,it.dur>=4?'n4':it.dur>=2?'n2':'n1',x,y,s,col,true);
         if(isBlack(e.midi))glyph(c,'sharp',x-s*1.9,y,s,col);
-        if(it.dur===3||it.dur===1.5){c.fillStyle=col;c.beginPath();c.arc(x+s*1.1,y-(it.steps[i]%2===0?s*0.5:0),s*0.2,0,7);c.fill();}
+        if([3,1.5,0.75,6].includes(it.dur)){c.fillStyle=col;c.beginPath();c.arc(x+s*1.1,y-(it.steps[i]%2===0?s*0.5:0),s*0.2,0,7);c.fill();}
       });
-      if(G.showNames){c.fillStyle=e0.state==='hit'?'#1E8E58':INK;c.font='700 '+clamp(s*1.35,10,17)+'px '+FONT;c.textAlign='center';c.fillText(it.notes.map(e=>nameOf(e.midi)).join('·'),x,yb+s*3.1);}
+      if(G.showNames){c.fillStyle=e0.state==='hit'?'#1E8E58':INK;c.font='700 '+clamp(s*1.35,10,17)+'px '+FONT;c.textAlign='center';c.fillText(it.notes.map(e=>nameOf(e.midi)).join('·'),x,yb+s*st.ny);}
       c.globalAlpha=1;
     });
   });
@@ -835,6 +849,58 @@ $('#btnReset').onclick=()=>{if(confirm('Effacer toute la progression de '+P.name
 
 $('#btnDel').onclick=()=>{if(!confirm('Supprimer '+P.name+' et toute sa progression ? Impossible de revenir en arrière.'))return;removeUser(curU);if(U.list.length){selectUser(U.list[0]);renderParent();}else{curU=null;P=fill(null);openAdd();}};
 $('#btnRename').onclick=()=>{const n=(prompt('Nouveau prénom :',P.name)||'').trim().slice(0,20);if(!n)return;if(taken(n,curU)){alert('Ce prénom est déjà utilisé.');return;}curU.name=n;P.name=n;wr(UKEY,U);save();renderParent();};
+
+/* ---------- Import de fichiers MIDI ---------- */
+let IMP=(rd('monPianoImports')||[]);
+function saveImports(){try{localStorage.setItem('monPianoImports',JSON.stringify(IMP));return true;}catch(e){return false;}}
+function renderImports(){const g=$('#impGrid');g.innerHTML='';
+  IMP.forEach(L=>{const w=document.createElement('div');w.style.position='relative';
+    const b=document.createElement('button');b.className='tile'+((P.stars[L.id]||0)>=2?' done':'');b.dataset.go=L.id;b.style.width='100%';
+    [['n',L.hand==='B'?'2 mains':L.hand==='L'?'Main gauche':'Main droite'],['t',L.title],['s',starsHtml(P.stars[L.id]||0)]].forEach(([c,t])=>{const s=document.createElement('span');s.className=c;s.textContent=t;b.appendChild(s);});
+    const x=document.createElement('button');x.className='ghost sm';x.textContent='✕';x.setAttribute('aria-label','Supprimer '+L.title);x.style.cssText='position:absolute;right:6px;bottom:6px;min-width:40px;min-height:40px;padding:0';
+    x.onclick=()=>{if(confirm('Supprimer « '+L.title+' » ?')){IMP=IMP.filter(q=>q!==L);saveImports();renderImports();}};
+    w.append(b,x);g.appendChild(w);});}
+function readMidi(buf){
+  const d=new DataView(buf),str=(p,n)=>{let s='';for(let i=0;i<n;i++)s+=String.fromCharCode(d.getUint8(p+i));return s;};
+  if(buf.byteLength<14||str(0,4)!=='MThd')throw new Error('Ce n\'est pas un fichier MIDI (.mid).');
+  const div=d.getUint16(12);if(div&0x8000||!div)throw new Error('Ce type de fichier MIDI n\'est pas pris en charge.');
+  let p=8+d.getUint32(4),bpm=0,sig=0;const tracks=[];
+  while(p+8<=buf.byteLength){const id=str(p,4),end=Math.min(buf.byteLength,p+8+d.getUint32(p+4));p+=8;
+    if(id==='MTrk'){let t=0,st=0;const on={},notes=[];const vl=()=>{let v=0,b;do{b=d.getUint8(p++);v=v*128+(b&127);}while(b&128);return v;};
+      while(p<end){t+=vl();let b=d.getUint8(p);if(b&128){p++;if(b<0xF0)st=b;}else b=st;
+        if(b===0xFF){const ty=d.getUint8(p++),n=vl();if(ty===0x51&&!bpm)bpm=60000000/((d.getUint8(p)<<16)|(d.getUint8(p+1)<<8)|d.getUint8(p+2));if(ty===0x58&&!sig)sig=d.getUint8(p)*4/Math.pow(2,d.getUint8(p+1));p+=n;if(ty===0x2F)break;continue;}
+        if(b===0xF0||b===0xF7){p+=vl();continue;}
+        const h=b&0xF0,ch=b&15;if(h<0x80)throw new Error('Fichier MIDI abîmé.');
+        const a=d.getUint8(p++),v=(h===0xC0||h===0xD0)?0:d.getUint8(p++);if(ch===9)continue;const k=ch*128+a;
+        if(h===0x90&&v>0){(on[k]=on[k]||[]).push(t);}
+        else if((h===0x80||h===0x90)&&on[k]&&on[k].length)notes.push({m:a,t:on[k].shift()/div,e:t/div,ch:ch});}
+      if(notes.length)tracks.push(notes);}
+    p=end;}
+  return {tracks:tracks,bpm:bpm||100,sig:sig||4};}
+function midiToLesson(buf,title){
+  const M=readMidi(buf);if(!M.tracks.length)throw new Error('Aucune note trouvée dans ce fichier.');
+  const mean=a=>a.reduce((s,n)=>s+n.m,0)/a.length;let parts=M.tracks;
+  if(parts.length===1){const c={};parts[0].forEach(n=>(c[n.ch]=c[n.ch]||[]).push(n));if(Object.keys(c).length>1)parts=Object.values(c);}
+  let R=[],Lh=[];
+  if(parts.length===1){const only=parts[0],lo=only.some(n=>n.m<55),hi=only.some(n=>n.m>=62);only.forEach(n=>(lo&&hi?n.m>=60:mean(only)>=57)?R.push(n):Lh.push(n));}
+  else if(parts.length===2){parts=parts.slice().sort((a,b)=>mean(b)-mean(a));R=parts[0];Lh=parts[1];}
+  else parts.forEach(a=>(mean(a)>=60?R:Lh).push(...a));
+  const beats=clamp(Math.round(M.sig),2,7),q=x=>{const a=Math.round(x*4)/4,b=Math.round(x*3)/3;return Math.abs(b-x)<Math.abs(a-x)-0.03?Math.round(b*1000)/1000:a;};
+  const LEN=[0.25,0.5,0.75,1,1.5,2,3,4,6,8];
+  const conv=(a,h)=>{const seen={},out=[];a.map(n=>({m:n.m,t:q(n.t),d:n.e-n.t})).sort((x,y)=>x.t-y.t||x.m-y.m).forEach(n=>{const k=n.t+'|'+n.m;if(seen[k])return;seen[k]=1;out.push(n);});
+    const ts=[...new Set(out.map(n=>n.t))];return out.map(n=>{const nx=ts[ts.indexOf(n.t)+1];let dur=LEN.reduce((b,x)=>Math.abs(x-n.d)<Math.abs(b-n.d)?x:b);if(nx!==undefined&&dur>nx-n.t&&dur-(nx-n.t)<=0.5)dur=Math.round((nx-n.t)*1000)/1000;return [n.m,n.t,dur,h];});};
+  let ev=conv(R,0).concat(conv(Lh,1));if(ev.length>4000)throw new Error('Ce morceau est trop long ('+ev.length+' notes).');
+  const off=Math.floor(Math.min(...ev.map(e=>e[1]))/beats)*beats;ev.forEach(e=>{e[1]=Math.round((e[1]-off)*1000)/1000;});ev.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+  const last=Math.max(...ev.map(e=>e[1]+Math.min(e[2],beats)));
+  return {id:'imp-'+Date.now().toString(36),imp:true,title:title,type:'play',hand:R.length&&Lh.length?'B':R.length?'R':'L',bpm:Math.round(clamp(M.bpm,40,200)),beats:beats,len:Math.ceil(last/beats-0.001)*beats,events:ev};}
+$('#btnImp').onclick=()=>$('#impFile').click();
+$('#impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const say=t=>{$('#impMsg').textContent=t;};
+  try{if(f.size>3e6)throw new Error('Ce fichier est trop gros.');
+    const L=midiToLesson(await f.arrayBuffer(),f.name.replace(/\.midi?$/i,'').replace(/[_]+/g,' ').trim().slice(0,40)||'Morceau');
+    const n=prompt('Nom du morceau :',L.title);if(n===null)return;L.title=n.trim().slice(0,40)||L.title;
+    IMP.push(L);if(!saveImports()){IMP.pop();throw new Error('Plus assez de place : supprime un morceau importé.');}
+    renderImports();say('« '+L.title+' » est ajouté : '+L.events.length+' notes, '+(L.len/L.beats)+' mesures.');}
+  catch(x){say('⚠️ '+(x instanceof RangeError?'Fichier MIDI abîmé.':x.message));}};
 
 /* ---------- Joueurs ---------- */
 let pickedAv=AVATARS[0];
