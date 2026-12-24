@@ -153,6 +153,7 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
       Sans piano, tu peux jouer avec le clavier à l'écran (au doigt ou à la souris) ou avec le clavier de l'ordinateur : touches <b>Q S D F G H J K</b> pour les blanches, <b>Z E T Y U</b> pour les noires (sur un clavier AZERTY). Dans les morceaux à deux mains, la rangée du bas <b>W X C V B N ,</b> joue la main gauche. La barre d'espace met en pause.
     </div>
     <div class="btns"><button class="ghost" id="btnParent">👨‍👧 Espace parent</button></div>
+    <p class="muted" style="text-align:center;font-size:13px">Version 4 · 23 décembre</p>
   </div>
 </section>
 
@@ -221,6 +222,7 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
     <div class="card"><h2>Temps de pratique (7 derniers jours)</h2><div class="bars" id="pBars"></div><p class="muted" id="pTotal"></p></div>
     <div class="card"><h2>Progression</h2><table id="pTable"></table></div>
     <div class="card"><h2>Notes souvent confondues</h2><div id="pConf"></div></div>
+    <div class="card" id="pLog"></div>
     <div class="card help">Les étoiles : ⭐⭐ = morceau réussi en mode Attente (débloque la suite), ⭐⭐⭐ = réussi au tempo en mode Tempo.<br>Les données restent sur cet appareil, dans ce navigateur.
       <div class="btns" style="justify-content:flex-start"><button class="ghost sm" id="btnAll"></button><button class="ghost sm" id="btnReset"></button><button class="ghost sm" id="btnRename">Changer le prénom</button><button class="ghost sm" id="btnDel"></button></div>
     </div>
@@ -341,8 +343,18 @@ function click(strong){const a=ac();if(!a)return;const t=a.currentTime;const o=a
 let midiAccess=null,midiState='search',midiName='';
 function setStatus(st){midiState=st;$$('[data-status]').forEach(el=>{const s='short' in el.dataset;el.className='status '+(st==='ok'?'ok':'warn');
   el.textContent=st==='ok'?(s?'🎹 Connecté':'🎹 Piano connecté'+(midiName?' : '+midiName:'')):s?(st==='search'?'…':'Clavier à l\'écran'):st==='nomidi'?'⚠️ Ce navigateur ne lit pas le piano (MIDI)':st==='denied'?(/^(https?):$/.test(location.protocol)?'⚠️ Accès au piano refusé · autorise le MIDI dans Chrome':'⚠️ Ouvre l\'appli par son adresse internet, pas le fichier'):st==='none'?'Piano non détecté · clavier à l\'écran actif':'Recherche du piano…';});}
-function bindInputs(){const names=[];midiAccess.inputs.forEach(inp=>{if(inp.state==='disconnected')return;inp.onmidimessage=onMidi;names.push(inp.name);});midiName=names[0]||'';setStatus(names.length?'ok':'none');}
-function initMIDI(){if(!navigator.requestMIDIAccess){setStatus('nomidi');return;}navigator.requestMIDIAccess().then(a=>{midiAccess=a;bindInputs();a.onstatechange=bindInputs;}).catch(()=>setStatus('denied'));}
+let midiLost=false,bound=[];
+function bindInputs(){
+  const names=[];bound.forEach(i=>{i.onmidimessage=null;});bound=[];
+  midiAccess.inputs.forEach(inp=>{if(inp.state==='disconnected')return;inp.onmidimessage=onMidi;bound.push(inp);names.push(inp.name);});
+  const was=midiState;midiName=names[0]||'';
+  if(names.length)midiLost=false;else if(was==='ok'){midiLost=true;pressed.clear();}
+  const st=names.length?'ok':'none';if(st!==was||was==='ok')setStatus(st);}
+let midiBusy=false;
+function initMIDI(){if(!navigator.requestMIDIAccess){setStatus('nomidi');return;}if(midiBusy)return;midiBusy=true;
+  navigator.requestMIDIAccess().then(a=>{midiBusy=false;if(midiAccess&&midiAccess!==a)midiAccess.onstatechange=null;midiAccess=a;a.onstatechange=()=>bindInputs();bindInputs();}).catch(()=>{midiBusy=false;setStatus('denied');});}
+/* Piano éteint ou câble débranché : on le recherche tout seul */
+setInterval(()=>{if(midiAccess&&midiState==='none'&&document.visibilityState==='visible')initMIDI();},4000);
 function onMidi(e){const st=e.data[0]&0xF0,n=e.data[1],v=e.data[2];if(st===0x90&&v>0)noteOn(n,false);else if(st===0x80||(st===0x90&&v===0))noteOff(n);}
 
 /* ---------- Entrées ---------- */
@@ -396,6 +408,8 @@ function openIntro(L){
 
 /* ---------- Jeu ---------- */
 let G=null,raf=0;
+function logErr(e){try{const m=String(e&&e.message||e).slice(0,160),l=rd('monPianoJournal')||[];if(l[0]&&l[0].m===m){l[0].n++;if(l[0].n%50)return;}else l.unshift({d:new Date().toLocaleString('fr-FR'),m:m,ou:(G&&G.L?G.L.id+' '+(G.mode||''):'menu')+' '+innerWidth+'×'+innerHeight,n:1});wr('monPianoJournal',l.slice(0,8));}catch(x){}}
+window.addEventListener('error',e=>logErr(e.error||e.message));window.addEventListener('unhandledrejection',e=>logErr(e.reason));
 const cv=$('#cv'),ctx=cv.getContext('2d'),sc=$('#staff'),sctx=sc.getContext('2d');
 let dpr=1;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -404,6 +418,8 @@ function sizeCanvas(){
   const vh=window.innerHeight;let sh=0;
   if(G.kind==='quiz')sh=G.showStaff?clamp(vh*0.24,100,190):0;
   else if(G.showStaff){sh=G.two?clamp(vh*0.29,120,260):clamp(vh*0.2,84,170);if(!G.showFall)sh=G.two?clamp(vh*0.44,130,380):clamp(vh*0.32,100,240);}
+  let used=0;['.bar','#opts','#tlRow','#prompt'].forEach(q=>{const e=$('#game '+q);if(e)used+=e.offsetHeight;});
+  sh=Math.min(sh,vh-used-125);if(sh<70)sh=0;G.sh=sh;
   sc.style.display=sh?'block':'none';sc.style.height=sh+'px';
   [cv,sc].forEach(c=>{const r=c.getBoundingClientRect();c.width=Math.max(1,Math.round(r.width*dpr));c.height=Math.max(1,Math.round(r.height*dpr));});
 }
@@ -461,7 +477,7 @@ function syncCtrls(){
 function rewind(count){
   const from=G.loop?G.loop.a*G.beats:G.from,to=G.loop?Math.min(G.len,(G.loop.b+1)*G.beats):G.len;
   stopAll();
-  G.start=from;G.end=to;G.cur=from-(count==null?G.beats:count);G.idx=0;G.hits=0;G.wrong=0;G.miss=0;G.lastT=from;
+  G.start=from;G.end=to;G.cur=from-(count==null?(G.mode==='wait'?2:G.beats):count);G.idx=0;G.hits=0;G.wrong=0;G.miss=0;G.lastT=from;
   G.steps=[];
   G.ev.forEach(e=>{e.played=false;e.auto=G.demo||(G.hands!=='B'&&e.hand!==G.hands);
     e.state=(e.t<from-0.001||e.t>=to-0.001)?'out':null;
@@ -502,9 +518,11 @@ function drawTimeline(){const c=Math.floor(Math.max(G.start,Math.min(G.cur,G.end
 function loop(now){
   if(!G||!G.running)return;
   const dt=Math.min(0.1,(now-G.last)/1000);G.last=now;
-  if(G.kind==='play'){stepPlay(dt);if(!G.running)return;drawTimeline();}
-  draw(now);
-  raf=requestAnimationFrame(loop);
+  raf=requestAnimationFrame(loop); // d'abord : une erreur ne doit jamais arrêter le jeu
+  try{
+    if(G.kind==='play'){stepPlay(dt);if(!G.running)return;drawTimeline();}
+    draw(now);
+  }catch(e){logErr(e);}
 }
 
 const WIN=0.45; // tolérance (en temps musicaux)
@@ -517,7 +535,7 @@ function stepPlay(dt){
     if(prev<doneT)nc=Math.min(doneT,prev+dt*bps*6); // elle a joué en avance : on rattrape
     if(st&&nc>=st.t)nc=st.t;
   }else if(!G.demo)G.ev.forEach(e=>{if(!e.auto&&!e.state&&nc>e.t+WIN){e.state='miss';G.miss++;}});
-  if(!G.demo&&((G.metro&&G.mode==='tempo')||prev<G.start)){const a=Math.floor(prev),b=Math.floor(nc);if(b>a&&b<G.end)click(((b%G.beats)+G.beats)%G.beats===0);}
+  if(!G.demo&&((G.metro&&G.mode==='tempo')||(prev<G.start&&!G.idx))){const a=Math.floor(prev),b=Math.floor(nc);if(b>a&&b<G.end)click(((b%G.beats)+G.beats)%G.beats===0);}
   G.ev.forEach(e=>{if(!e.auto||e.played||e.state==='out')return;
     if(e.t<nc-1e-6||(e.t<=nc+1e-6&&!(wait&&st&&st.t<=e.t+0.001))){e.played=true;tone(e.midi,Math.max(0.25,e.dur/bps*0.95),0,G.demo?0.9:0.6);}});
   G.cur=nc;
@@ -530,14 +548,19 @@ function stepPlay(dt){
   $('#hud').textContent=G.demo?'Écoute bien…':G.loop&&G.loopPick==='first'?'Touche la 1re mesure à répéter':G.loop&&G.loopPick==='second'?'Touche la dernière mesure':(G.loop?'Tour '+(G.laps+1)+' · ':'')+G.hits+' / '+G.total+(G.wrong?' · '+G.wrong+' erreur'+(G.wrong>1?'s':''):'');
 }
 function addConf(exp,got){if(exp==null||exp%12===got%12)return;const k=nameOf(exp)+'→'+nameOf(got);P.conf[k]=(P.conf[k]||0)+1;G.conf[k]=(G.conf[k]||0)+1;}
-function feedback(text,color){G.fb={text:text,color:color,t:performance.now()};}
+function feedback(text,color,ms){G.fb={text:text,color:color,t:performance.now(),ms:ms||800};}
 function playNote(m){
-  if(G.demo||G.paused||G.cur<G.start-0.6)return;
-  const now=performance.now();
+  if(G.paused){setPause(false);return;}
+  if(G.demo||(G.mode==='tempo'&&G.cur<G.start-0.6))return;
+  const now=performance.now();G.lastPlay=now;
   if(G.mode==='wait'){
     const st=G.steps[G.idx];if(!st)return;
+    const early=G.cur<G.start-0.6; // la note descend encore : on accepte la bonne touche, on ne compte pas les autres
     const e=st.notes.find(x=>x.midi===m&&!x.state);
     if(e){e.state='hit';G.flash[m]={ok:true,t:now};if(st.notes.every(x=>x.state==='hit')){G.hits+=st.notes.length;G.idx++;}}
+    else if(early)return;
+    else if(!st.notes.some(x=>x.midi===m)&&st.notes.some(x=>!x.state&&x.midi%12===m%12)){
+      const o=st.notes.filter(x=>!x.state&&x.midi%12===m%12)[0];G.flash[m]={ok:false,t:now};feedback('C\'est bien un '+nameOf(m)+', mais plus '+(o.midi>m?'à droite →':'← à gauche'),'#B65C00',2500);}
     else if(!st.notes.some(x=>x.midi===m)){G.wrong++;G.flash[m]={ok:false,t:now};
       const p=st.notes.filter(x=>!x.state).sort((a,b)=>Math.abs(a.midi-m)-Math.abs(b.midi-m))[0];if(p)addConf(p.midi,m);feedback('Oups, essaie encore','#E5484D');}
   }else{
@@ -602,7 +625,7 @@ function layoutKeys(lo,hi,y0,w,h){
   for(let m=lo;m<=hi;m++)if(isBlack(m)&&key[m-1])key[m]={x:key[m-1].x+ww*0.7,w:ww*0.6,black:true};
   return {key:key,y0:y0,h:h,ww:ww,lo:lo,hi:hi};
 }
-function rr(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+function rr(c,x,y,w,h,r){w=Math.max(0,w);h=Math.max(0,h);r=Math.max(0,Math.min(r,w/2,h/2));c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
 function hexA(hex,a){const n=parseInt(hex.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
 
 function drawKeys(geo,targets,labels,now){
@@ -665,12 +688,22 @@ function draw(now){
   }
   drawKeys(geo,targets,G.showNames?'all':'C',now);
   const mid=fall?hitY/2+20:H/2;
-  if(G.paused)big('En pause',44,mid,W,1);
-  else if(G.cur<G.start&&!G.demo){const n=Math.ceil(G.start-G.cur);big(n>3?'On y va…':String(n),64,mid,W,0.9);}
-  if(G.fb&&now-G.fb.t<800){ctx.save();ctx.globalAlpha=1-(now-G.fb.t)/800;ctx.fillStyle=G.fb.color;ctx.font='800 28px '+FONT;ctx.textAlign='center';ctx.fillText(G.fb.text,W/2,fall?hitY-22:hitY+34);ctx.restore();}
-  if(G.showStaff)drawScore(now);
+  if(G.paused){big('En pause',44,mid,W,1);small('Touche l\'écran ou une touche du piano pour continuer',mid+34,W);}
+  else if(G.cur<G.start&&!G.demo&&!G.idx){const n=Math.ceil(G.start-G.cur);big(n>3?'On y va…':String(n),64,mid,W,0.9);}
+  if(!G.paused&&G.cur>=G.start)waitHint(now,W,fall?hitY-60:hitY+60);
+  if(G.fb&&now-G.fb.t<G.fb.ms){ctx.save();ctx.globalAlpha=1-(now-G.fb.t)/G.fb.ms;ctx.fillStyle=G.fb.color;ctx.font='800 28px '+FONT;ctx.textAlign='center';ctx.fillText(G.fb.text,W/2,fall?hitY-22:hitY+34);ctx.restore();}
+  if(G.showStaff&&G.sh)drawScore(now);
 }
 function big(t,size,y,W,a){ctx.save();ctx.globalAlpha=a;ctx.font='800 '+size+'px '+FONT;ctx.textAlign='center';ctx.lineWidth=10;ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.strokeText(t,W/2,y);ctx.fillStyle='#6C4CE0';ctx.fillText(t,W/2,y);ctx.restore();}
+function small(t,y,W){ctx.save();ctx.font='700 '+clamp(W*0.022,14,19)+'px '+FONT;ctx.textAlign='center';ctx.lineWidth=7;ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.strokeText(t,W/2,y);ctx.fillStyle=INK;ctx.fillText(t,W/2,y);ctx.restore();}
+/* En mode Attente, l'appli attend la bonne note : on le dit, sinon elle a l'air figée */
+function waitHint(now,W,y){
+  if(midiLost){small('⚠️ Piano débranché ? Vérifie le câble, il se reconnecte tout seul',y,W);return;}
+  const s=G.steps[G.idx];if(G.mode!=='wait'||G.demo||!s||G.cur<s.t){G.since=now;return;}
+  if(G.sinceIdx!==G.idx){G.sinceIdx=G.idx;G.since=now;}
+  if(now-G.since<3000)return;
+  const left=s.notes.filter(e=>!e.state).map(e=>nameOf(e.midi)+(e.hand==='L'?' (main gauche)':G.two?' (main droite)':''));
+  small('J\'attends : '+left.join(' + ')+(s.notes.length>1?' · en gardant les touches enfoncées':''),y,W);}
 function drawQuiz(W,H,now){
   const kbH=Math.min(260,H*0.76),y0=(H-kbH)/2+10;
   const geo=layoutKeys(G.lo,G.hi,y0,W,kbH);G.geo=geo;
@@ -678,8 +711,8 @@ function drawQuiz(W,H,now){
   if(G.hint){for(let m=G.lo;m<=G.hi;m++){if(G.L.quiz==='staff'?m===G.target:m%12===((G.target%12)+12)%12)targets[m]={col:'#F5B400'};}}
   drawKeys(geo,targets,'none',now);
   if(G.hint){ctx.fillStyle='#9A4B0B';ctx.font='700 16px '+FONT;ctx.textAlign='center';ctx.fillText(G.L.quiz==='findC'?'Indice : à gauche des 2 touches noires':'Indice : la touche jaune',W/2,y0-10);}
-  else if(G.fb&&now-G.fb.t<800){ctx.globalAlpha=1-(now-G.fb.t)/800;ctx.fillStyle=G.fb.color;ctx.font='800 24px '+FONT;ctx.textAlign='center';ctx.fillText(G.fb.text,W/2,y0-10);ctx.globalAlpha=1;}
-  if(G.showStaff)drawQuizStaff();
+  else if(G.fb&&now-G.fb.t<G.fb.ms){ctx.globalAlpha=1-(now-G.fb.t)/G.fb.ms;ctx.fillStyle=G.fb.color;ctx.font='800 24px '+FONT;ctx.textAlign='center';ctx.fillText(G.fb.text,W/2,y0-10);ctx.globalAlpha=1;}
+  if(G.showStaff&&G.sh)drawQuizStaff();
 }
 
 /* ---------- Partition ---------- */
@@ -770,7 +803,7 @@ const touchNotes=new Map();
 function keyAt(x,y){const g=G&&G.geo;if(!g||y<g.y0||y>g.y0+g.h)return null;
   if(y<g.y0+g.h*0.6){for(let m=g.lo;m<=g.hi;m++){const k=g.key[m];if(k&&k.black&&x>=k.x&&x<=k.x+k.w)return m;}}
   for(let m=g.lo;m<=g.hi;m++){const k=g.key[m];if(k&&!k.black&&x>=k.x&&x<=k.x+k.w)return m;}return null;}
-cv.addEventListener('pointerdown',e=>{if(!G||!G.running)return;ac();const r=cv.getBoundingClientRect();const m=keyAt(e.clientX-r.left,e.clientY-r.top);if(m==null)return;touchNotes.set(e.pointerId,m);noteOn(m,true);e.preventDefault();});
+cv.addEventListener('pointerdown',e=>{if(!G||!G.running)return;ac();if(G.paused){setPause(false);e.preventDefault();return;}const r=cv.getBoundingClientRect();const m=keyAt(e.clientX-r.left,e.clientY-r.top);if(m==null)return;touchNotes.set(e.pointerId,m);noteOn(m,true);e.preventDefault();});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>cv.addEventListener(t,e=>{const m=touchNotes.get(e.pointerId);if(m!=null){noteOff(m,true);touchNotes.delete(e.pointerId);}}));
 
 /* ---------- Temps de pratique ---------- */
@@ -778,6 +811,8 @@ setInterval(()=>{if(G&&G.running&&!G.paused&&!G.demo&&document.visibilityState==
 
 /* ---------- Espace parent ---------- */
 function renderParent(){
+  const lg=rd('monPianoJournal')||[],pl=$('#pLog');pl.style.display=lg.length?'block':'none';pl.innerHTML='<h2>Problèmes techniques</h2><p class="muted">À envoyer en photo si l\'appli se bloque.</p>';
+  lg.forEach(x=>{const p=document.createElement('p');p.style.fontSize='13px';p.textContent=x.d+' · '+x.ou+' · '+x.m+' (×'+x.n+')';pl.appendChild(p);});
   const pu=$('#pUsers');pu.innerHTML='';pu.style.display=U.list.length>1?'flex':'none';
   U.list.forEach(u=>{const b=document.createElement('button');b.className='chip'+(u===curU?' on':'');b.textContent=u.avatar+' '+u.name;b.onclick=()=>{selectUser(u);renderParent();};pu.appendChild(b);});
   $('#btnReset').textContent='Remettre à zéro '+P.name;$('#btnDel').textContent='Supprimer '+P.name;
