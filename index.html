@@ -154,7 +154,7 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
       Sans piano, tu peux jouer avec le clavier à l'écran (au doigt ou à la souris) ou avec le clavier de l'ordinateur : touches <b>Q S D F G H J K</b> pour les blanches, <b>Z E T Y U</b> pour les noires (sur un clavier AZERTY). Dans les morceaux à deux mains, la rangée du bas <b>W X C V B N ,</b> joue la main gauche. La barre d'espace met en pause.
     </div>
     <div class="btns"><button class="ghost" id="btnParent">👨‍👧 Espace parent</button></div>
-    <p class="muted" style="text-align:center;font-size:13px">Version 6 · 27 décembre</p>
+    <p class="muted" style="text-align:center;font-size:13px">Version 6.1 · 27 décembre</p>
   </div>
 </section>
 
@@ -395,8 +395,9 @@ function onMidi(e){const st=e.data[0]&0xF0,n=e.data[1],v=e.data[2];if(st===0x90&
 const pressed=new Set();
 function noteOn(m,local){pressed.add(m);if(local)tone(m,1.2);if(G&&G.running){if(G.kind==='play')playNote(m);else quizNote(m);}}
 function noteOff(m,local){pressed.delete(m);
-  /* accord : une touche relâchée trop tôt doit être rejouée (sauf à la souris, qui ne peut pas tenir plusieurs touches) */
-  if(!local&&G&&G.running&&G.kind==='play'&&G.mode==='wait'&&!G.demo){const st=G.steps[G.idx];if(st&&st.notes.length>1)st.notes.forEach(e=>{if(e.midi===m&&e.state==='hit')e.state=null;});}}
+  /* accord d'une même main : une touche relâchée trop tôt doit être rejouée (sauf à la souris, qui ne peut pas tenir plusieurs touches).
+     Quand les deux mains jouent chacune une note, on n'exige pas de les tenir ensemble : sinon le morceau se bloque. */
+  if(!local&&G&&G.running&&G.kind==='play'&&G.mode==='wait'&&!G.demo){const st=G.steps[G.idx];if(st&&st.notes.length>1)st.notes.forEach(e=>{if(e.midi===m&&e.state==='hit'&&st.notes.filter(x=>x.hand===e.hand).length>1)e.rel=performance.now();});}}
 const KEYMAP={KeyA:0,KeyW:1,KeyS:2,KeyE:3,KeyD:4,KeyF:5,KeyT:6,KeyG:7,KeyY:8,KeyH:9,KeyU:10,KeyJ:11,KeyK:12,KeyO:13,KeyL:14,
   KeyZ:-12,KeyX:-10,KeyC:-8,KeyV:-7,KeyB:-5,KeyN:-3,KeyM:-1,Comma:-1};
 document.addEventListener('keydown',e=>{if(!G||!G.running||e.ctrlKey||e.metaKey||e.altKey)return;if(e.target&&e.target.type==='text')return;
@@ -514,7 +515,7 @@ function rewind(count){
   stopAll();
   G.start=from;G.end=to;G.cur=from-(count==null?(G.mode==='wait'?2:G.beats):count);G.idx=0;G.hits=0;G.wrong=0;G.miss=0;G.lastT=from;
   G.steps=[];
-  G.ev.forEach(e=>{e.played=false;e.auto=G.demo||(G.hands!=='B'&&e.hand!==G.hands);
+  G.ev.forEach(e=>{e.played=false;e.rel=0;e.auto=G.demo||(G.hands!=='B'&&e.hand!==G.hands);
     e.state=(e.t<from-0.001||e.t>=to-0.001)?'out':null;
     if(e.state)return;
     G.lastT=Math.max(G.lastT,e.t);
@@ -592,8 +593,9 @@ function playNote(m){
   if(G.mode==='wait'){
     const st=G.steps[G.idx];if(!st)return;
     const early=G.cur<G.start-0.6; // la note descend encore : on accepte la bonne touche, on ne compte pas les autres
-    const e=st.notes.find(x=>x.midi===m&&!x.state);
-    if(e){e.state='hit';G.flash[m]={ok:true,t:now};if(st.notes.every(x=>x.state==='hit')){G.hits+=st.notes.length;G.idx++;}}
+    const e=st.notes.find(x=>x.midi===m&&!x.state)||st.notes.find(x=>x.midi===m&&x.state==='hit'&&x.rel);
+    /* accord : une note relâchée depuis moins d'une seconde compte encore ; au-delà, il faut la rejouer */
+    if(e){e.state='hit';e.rel=0;G.flash[m]={ok:true,t:now};st.notes.forEach(x=>{if(x.rel&&now-x.rel>=1000){x.state=null;x.rel=0;}});if(st.notes.every(x=>x.state==='hit')){G.hits+=st.notes.length;G.idx++;}}
     else if(early)return;
     else if(!st.notes.some(x=>x.midi===m)&&st.notes.some(x=>!x.state&&x.midi%12===m%12)){
       const o=st.notes.filter(x=>!x.state&&x.midi%12===m%12)[0];G.flash[m]={ok:false,t:now};feedback('C\'est bien un '+nameOf(m)+', mais plus '+(o.midi>m?'à droite →':'← à gauche'),'#B65C00',2500);}
@@ -740,7 +742,8 @@ function waitHint(now,W,y){
   if(G.sinceIdx!==G.idx){G.sinceIdx=G.idx;G.since=now;}
   if(now-G.since<3000)return;
   const left=s.notes.filter(e=>!e.state).map(e=>nameOf(e.midi)+(e.hand==='L'?' (main gauche)':G.two?' (main droite)':''));
-  small('J\'attends : '+left.join(' + ')+(s.notes.length>1?' · en gardant les touches enfoncées':''),y,W);}
+  const chord=s.notes.some(e=>s.notes.filter(x=>x.hand===e.hand).length>1);
+  small('J\'attends : '+left.join(' + ')+(chord?' · en gardant les touches enfoncées':''),y,W);}
 function drawQuiz(W,H,now){
   const kbH=Math.min(260,H*0.76),y0=(H-kbH)/2+10;
   const geo=layoutKeys(G.lo,G.hi,y0,W,kbH);G.geo=geo;
