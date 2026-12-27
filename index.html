@@ -146,7 +146,7 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
     <div class="chips" id="stats"></div>
     <div id="nextCard"></div>
     <div id="levels"></div>
-    <div class="card"><h2>Mes morceaux</h2><p class="help" style="margin:4px 0">Ajoute un morceau à partir d'un fichier MIDI (.mid). Il reste sur cet appareil.</p><div class="grid" id="impGrid"></div><p class="help" id="impMsg" role="status"></p><button class="ghost" id="btnImp">＋ Importer un morceau</button><input type="file" id="impFile" hidden aria-label="Fichier MIDI"></div>
+    <div class="card"><h2>Mes morceaux</h2><p class="help" style="margin:4px 0">Ajoute un morceau à partir d'un fichier MIDI (.mid) ou MusicXML (.musicxml, .mxl), par exemple une partition du domaine public téléchargée sur MuseScore. Il reste sur cet appareil.</p><div class="grid" id="impGrid"></div><p class="help" id="impMsg" role="status"></p><button class="ghost" id="btnImp">＋ Importer un morceau</button> <label class="help"><input type="checkbox" id="impSimple" checked> MusicXML : version simplifiée (mélodie + basse)</label><input type="file" id="impFile" hidden aria-label="Fichier MIDI"></div>
     <div id="revCard"></div>
     <div class="card help">
       <b>Le piano n'est pas détecté ?</b> Vérifie le câble USB, allume le piano, puis clique sur
@@ -154,7 +154,7 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
       Sans piano, tu peux jouer avec le clavier à l'écran (au doigt ou à la souris) ou avec le clavier de l'ordinateur : touches <b>Q S D F G H J K</b> pour les blanches, <b>Z E T Y U</b> pour les noires (sur un clavier AZERTY). Dans les morceaux à deux mains, la rangée du bas <b>W X C V B N ,</b> joue la main gauche. La barre d'espace met en pause.
     </div>
     <div class="btns"><button class="ghost" id="btnParent">👨‍👧 Espace parent</button></div>
-    <p class="muted" style="text-align:center;font-size:13px">Version 5 · 24 décembre</p>
+    <p class="muted" style="text-align:center;font-size:13px">Version 6 · 27 décembre</p>
   </div>
 </section>
 
@@ -300,6 +300,18 @@ const LEVELS=[
    songL:'C3+G3/4 D3+G3/4 C3+G3/4 C3+G3/2 D3+G3/2 C3+G3/4 D3+G3/4 C3+G3/4 D3+G3/2 C3+G3/2',
    intro:{title:'Hymne à la joie, à deux mains',text:['Le grand final : la mélodie à droite, les accords à gauche.','Il n\'y a que deux accords : Do + Sol et Ré + Sol. Seul un doigt bouge entre les deux !'],tip:'Main gauche seule, puis main droite seule, puis les deux à 60 %. Prends ton temps.'}}
  ]},
+ {id:5,title:'Niveau 4 · Lire les notes',lessons:[
+  {id:'lire-1',tag:'Leçon 4-1',title:'La ronde et les silences',type:'play',hand:'R',read:true,bpm:70,mode:'tempo',song:'C4/4 E4/4 G4/2 R/2 G4/2 R/2 E4/1 D4/1 C4/2 R/2 D4/2 G4/4 C4/4',
+   intro:{title:'La ronde et les silences',text:['La <b>ronde</b> est une note ronde et vide, sans barre : elle dure 4 temps.','Un <b>silence</b> veut dire « on ne joue pas » : on compte dans sa tête.','Au niveau 4, les couleurs et les noms des notes sont éteints : tu lis la partition comme une vraie pianiste.'],tip:'Dans « Affichage », tu peux aussi éteindre les notes qui tombent pour ne garder que la partition. Et les rallumer si besoin !'}},
+  {id:'lire-2',tag:'Leçon 4-2',title:'Ah vous dirai-je maman',type:'play',hand:'R',read:true,bpm:80,song:'C4:1/1 C4:1/1 G4:5/1 G4:5/1 A4:5/1 A4:5/1 G4:5/2 F4:4/1 F4:4/1 E4:3/1 E4:3/1 D4:2/1 D4:2/1 C4:1/2 G4:5/1 G4:5/1 F4:4/1 F4:4/1 E4:3/1 E4:3/1 D4:2/2 G4:5/1 G4:5/1 F4:4/1 F4:4/1 E4:3/1 E4:3/1 D4:2/2 C4:1/1 C4:1/1 G4:5/1 G4:5/1 A4:5/1 A4:5/1 G4:5/2 F4:4/1 F4:4/1 E4:3/1 E4:3/1 D4:2/1 D4:2/1 C4:1/2',
+   intro:{title:'Ah vous dirai-je maman',text:['Une nouvelle note : le <b>La</b>, juste au-dessus du Sol.','Pour le jouer, écarte un peu le petit doigt (5), sans bouger le reste de la main.'],tip:'Sur la partition, le La est dans le deuxième espace, entre la 2e et la 3e ligne.'}},
+  {id:'lire-3',tag:'Leçon 4-3',title:'Petite valse',type:'play',hand:'R',read:true,bpm:90,beats:3,mode:'tempo',song:'C4:1/2 E4:3/1 G4:5/2 E4:3/1 F4:4/2 A4:5/1 G4:5/3 E4:3/2 G4:5/1 F4:4/2 D4:2/1 E4:3/2 D4:2/1 C4:1/3',
+   intro:{title:'La mesure à 3 temps',text:['Dans une valse, on compte <b>1, 2, 3 – 1, 2, 3</b>.','Le métronome tape plus fort sur le « 1 ».','La blanche pointée (une blanche avec un point) dure 3 temps : une mesure entière.'],tip:'Balance-toi doucement en comptant, comme si tu dansais !'}},
+  {id:'lire-4',tag:'Leçon 4-4 · jeu',title:'Lire en clé de Fa',type:'quiz',quiz:'staff',clef:'bass',pool:[48,50,52,53,55],rounds:10,
+   intro:{title:'La clé de Fa',text:['La main gauche lit sur la portée en <b>clé de Fa</b>.','Les notes ne sont pas au même endroit qu\'en clé de Sol !','Repère : le Do de la main gauche est dans le 2e espace en partant du bas, le Sol est sur la ligne du haut.'],tip:'Une note s\'affiche en clé de Fa : joue-la sur le clavier.'}},
+  {id:'lire-5',tag:'Leçon 4-5',title:'Jingle Bells',type:'play',hand:'R',read:true,bpm:90,song:'E4/1 E4/1 E4/2 E4/1 E4/1 E4/2 E4/1 G4:5/1 C4:1/1.5 D4:2/0.5 E4/4 F4/1 F4/1 F4/1.5 F4/0.5 F4/1 E4/1 E4/1 E4/0.5 E4/0.5 E4/1 D4/1 D4/1 E4/1 D4/2 G4/2',
+   intro:{title:'Jingle Bells',text:['Le refrain de Jingle Bells, en position de Do.','Nouveau rythme : la <b>noire pointée</b> (1 temps et demi) suivie d\'une <b>croche</b> (un demi-temps) : « Do… Ré ».'],tip:'Écoute bien le morceau avec « Écouter » pour sentir le rythme « long-court ».'}}
+ ]},
  {id:4,title:'Grands morceaux · ouverts à tous',lessons:[
   {id:'4-1',title:'Le roi de la montagne',type:'play',hand:'R',free:true,bpm:100,
    song:'A3:1/1 B3:2/1 C4:3/1 D4:4/1 E4:5/1 C4:3/1 E4:5/2 D#4:4/1 B3:2/1 D#4:4/2 D4:4/1 A#3:2/1 D4:4/2 A3:1/1 B3:2/1 C4:3/1 D4:4/1 E4:5/1 C4:3/1 E4:5/2 E4:5/1 D4:4/1 C4:3/1 B3:2/1 A3:1/4',
@@ -307,7 +319,19 @@ const LEVELS=[
   {id:'4-2',title:'Le roi de la montagne (2 mains)',type:'play',hand:'B',free:true,bpm:100,
    songR:'A3:1/1 B3:2/1 C4:3/1 D4:4/1 E4:5/1 C4:3/1 E4:5/2 D#4:4/1 B3:2/1 D#4:4/2 D4:4/1 A#3:2/1 D4:4/2 A3:1/1 B3:2/1 C4:1/1 D4:2/1 E4:3/1 C4:1/1 E4:3/1 A4:5/1 G4:4/1 E4:3/1 C4:1/1 E4:3/1 G4:4/4 A3:1/1 B3:2/1 C4:3/1 D4:4/1 E4:5/1 C4:3/1 E4:5/2 D#4:4/1 B3:2/1 D#4:4/2 D4:4/1 A#3:2/1 D4:4/2 A3:1/1 B3:2/1 C4:1/1 D4:2/1 E4:3/1 C4:1/1 E4:3/1 A4:5/1 E4:5/1 C4:3/1 B3:2/1 C4:3/1 A3:1/4',
    songL:'A2:5/2 E3:1/2 A2:5/2 E3:1/2 B2:4/4 A#2:4/4 A2:5/2 E3:1/2 A2:5/2 E3:1/2 C3:3/2 E3:1/2 C3:3/2 E3:1/2 A2:5/2 E3:1/2 A2:5/2 E3:1/2 B2:4/4 A#2:4/4 A2:5/2 E3:1/2 A2:5/2 E3:1/2 E3:1/4 A2:5+E3:1/4',
-   intro:{title:'Le roi de la montagne, à deux mains',text:['La main gauche fait les pas du troll : La, Mi, La, Mi… Petit doigt sur La, pouce sur Mi.','À la mesure 5, le pouce droit passe <b>sous</b> les doigts pour jouer le Do : la main monte jusqu\'au La aigu.'],tip:'C\'est plus difficile : une main à la fois, puis les deux à 50 %. La boucle est ton amie.'}}
+   intro:{title:'Le roi de la montagne, à deux mains',text:['La main gauche fait les pas du troll : La, Mi, La, Mi… Petit doigt sur La, pouce sur Mi.','À la mesure 5, le pouce droit passe <b>sous</b> les doigts pour jouer le Do : la main monte jusqu\'au La aigu.'],tip:'C\'est plus difficile : une main à la fois, puis les deux à 50 %. La boucle est ton amie.'}},
+  {id:'canon-1',tag:'Canon de Pachelbel · 1',title:'Canon : le thème',type:'play',hand:'B',startHands:'R',solo:'R',free:true,bpm:60,
+   songR:'E5:5/2 D5:4/2 C5:3/2 B4:2/2 A4:1/2 G4:1/2 A4:2/2 B4:3/2 C5:4/2 B4:3/2 A4:2/2 G4:1/2 F4:3/2 E4:2/2 F4:3/2 D4:1/2',songL:'C3:1/2 G2:3/2 A2:2/2 E2:5/2 F2:4/2 C3:1/2 F2:4/2 G2:3/2 C3:1/2 G2:3/2 A2:2/2 E2:5/2 F2:4/2 C3:1/2 F2:4/2 G2:3/2',
+   intro:{title:'Le Canon de Pachelbel : le thème',text:['Écrit vers 1680 par Johann Pachelbel, c\'est l\'un des morceaux les plus célèbres au monde !','Version d\'initiation en <b>Do majeur</b>, sans touches noires (l\'original est en Ré majeur).','Tu joues le thème à la main droite, en notes longues. L\'appli joue la basse pour toi.'],tip:'La main se déplace : le pouce (1) passe sous la main pour aller du La au Sol. Regarde bien les numéros de doigts, et commence en mode Attente.'}},
+  {id:'canon-2',tag:'Canon de Pachelbel · 2',title:'Canon : la basse',type:'play',hand:'B',startHands:'L',solo:'L',bpm:60,
+   songR:'E5:5/2 D5:4/2 C5:3/2 B4:2/2 A4:1/2 G4:1/2 A4:2/2 B4:3/2 C5:4/2 B4:3/2 A4:2/2 G4:1/2 F4:3/2 E4:2/2 F4:3/2 D4:1/2',songL:'C3:1/2 G2:3/2 A2:2/2 E2:5/2 F2:4/2 C3:1/2 F2:4/2 G2:3/2 C3:1/2 G2:3/2 A2:2/2 E2:5/2 F2:4/2 C3:1/2 F2:4/2 G2:3/2',
+   intro:{title:'La basse du Canon',text:['Tout le Canon repose sur 8 notes de basse qui se répètent : Do, Sol, La, Mi, Fa, Do, Fa, Sol.','Cette fois, tu joues la basse à la main gauche et l\'appli joue le thème.'],tip:'Main gauche : petit doigt (5) sur le Mi grave, pouce (1) sur le Do.'}},
+  {id:'canon-3',tag:'Canon de Pachelbel · 3',title:'Canon : les deux mains',type:'play',hand:'B',bpm:50,
+   songR:'E5:5/2 D5:4/2 C5:3/2 B4:2/2 A4:1/2 G4:1/2 A4:2/2 B4:3/2 C5:4/2 B4:3/2 A4:2/2 G4:1/2 F4:3/2 E4:2/2 F4:3/2 D4:1/2',songL:'C3:1/2 G2:3/2 A2:2/2 E2:5/2 F2:4/2 C3:1/2 F2:4/2 G2:3/2 C3:1/2 G2:3/2 A2:2/2 E2:5/2 F2:4/2 C3:1/2 F2:4/2 G2:3/2',
+   intro:{title:'Le Canon à deux mains',text:['Le grand moment : thème et basse ensemble !','Les deux mains changent de note en même temps, toutes les 2 temps.'],tip:'Utilise la boucle sur 2 mesures, puis 4, puis tout le morceau.'}},
+  {id:'canon-4',tag:'Canon de Pachelbel · 4',title:'Canon : la variation',type:'play',hand:'B',startHands:'R',solo:'R',bpm:60,
+   songR:'C5:1/1 E5:3/1 G5:5/1 F5:4/1 E5:3/1 C5:1/1 E5:3/1 D5:2/1 C5:5/1 A4:3/1 C5:5/1 G4:2/1 F4:1/1 A4:3/1 G4:2/1 F4:1/1',songL:'C3:1/2 G2:3/2 A2:2/2 E2:5/2 F2:4/2 C3:1/2 F2:4/2 G2:3/2',
+   intro:{title:'La variation du Canon',text:['La partie la plus reconnaissable du Canon : des notes plus rapides qui montent et redescendent.','L\'appli joue la basse pendant que tu joues la mélodie.'],tip:'Au milieu, la main redescend : le Do suivant se joue avec le petit doigt (5).'}}
  ]}
 ];
 const ALL=[];LEVELS.forEach(l=>l.lessons.forEach(x=>{x.level=l.id;ALL.push(x);}));
@@ -391,12 +415,12 @@ function renderHome(){
   $('#stats').innerHTML='<div class="chip">⭐ '+total+' étoile'+(total>1?'s':'')+'</div><div class="chip">🔥 '+streak()+' jour(s) d\'affilée</div><div class="chip">⏱ '+Math.round((P.days[dayKey()]||0)/60)+' min aujourd\'hui</div>';
   const ni=ALL.findIndex((x,i)=>unlocked(i)&&(P.stars[x.id]||0)<2);
   if(ni>=0){const L=ALL[ni];$('#nextCard').innerHTML='<div class="card next"><div><div style="opacity:.85;font-size:14px">Ta prochaine leçon</div><h2 style="margin-top:4px">'+L.title+'</h2></div><button data-go="'+L.id+'">Jouer ▶</button></div>';}
-  else $('#nextCard').innerHTML='<div class="card next"><div><h2>Bravo, tu as fini les 3 niveaux ! 🎉</h2><div style="opacity:.85">Vise les 3 étoiles partout en mode Tempo.</div></div></div>';
+  else $('#nextCard').innerHTML='<div class="card next"><div><h2>Bravo, tu as fini les 4 niveaux ! 🎉</h2><div style="opacity:.85">Vise les 3 étoiles partout en mode Tempo.</div></div></div>';
   let h='';
   LEVELS.forEach(lv=>{
     h+='<div class="card"><h2>'+lv.title+'</h2><div class="grid">';
     lv.lessons.forEach(L=>{const i=ALL.indexOf(L),u=unlocked(i),s=P.stars[L.id]||0;
-      h+='<button class="tile'+(s>=2?' done':'')+'" data-go="'+L.id+'"'+(u?'':' disabled')+'><span class="n">Leçon '+L.id+(L.type==='quiz'?' · jeu':'')+'</span><span class="t">'+L.title+'</span>'+(u?'<span class="s">'+starsHtml(s)+'</span>':'<span class="k">🔒 Bloquée</span>')+'</button>';});
+      h+='<button class="tile'+(s>=2?' done':'')+'" data-go="'+L.id+'"'+(u?'':' disabled')+'><span class="n">'+(L.tag||'Leçon '+L.id+(L.type==='quiz'?' · jeu':''))+'</span><span class="t">'+L.title+'</span>'+(u?'<span class="s">'+starsHtml(s)+'</span>':'<span class="k">🔒 Bloquée</span>')+'</button>';});
     h+='</div></div>';});
   $('#levels').innerHTML=h;renderImports();
   const done=ALL.filter(x=>x.type==='play'&&(P.stars[x.id]||0)>=2);
@@ -408,7 +432,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!
 
 function openIntro(L){
   if(!L.intro){startLesson(L);return;}
-  $('#introLevel').textContent=LEVELS[L.level-1].title+' · leçon '+L.id;
+  $('#introLevel').textContent=(LEVELS.find(l=>l.id===L.level)||{title:''}).title+' · '+(L.tag||'leçon '+L.id);
   $('#introTitle').textContent=L.intro.title;
   $('#introText').innerHTML=L.intro.text.map(t=>'<li>'+t+'</li>').join('');
   $('#introTip').innerHTML='💡 '+L.intro.tip;
@@ -447,7 +471,7 @@ function startLesson(L,keepMode){
   $('#prompt').textContent='';$('#hud').textContent='';
   const base={L:L,running:true,last:performance.now(),flash:{},fb:null,conf:{}};
   if(quiz){
-    G=Object.assign(base,{kind:'quiz',round:0,total:L.rounds||8,correct:0,tries:0,target:null,prev:null,hint:false,lo:L.quiz==='findC'?48:60,hi:84,kbBase:60,showNames:false,showColors:false,showStaff:L.quiz==='staff'});
+    G=Object.assign(base,{kind:'quiz',round:0,total:L.rounds||8,correct:0,tries:0,target:null,prev:null,hint:false,lo:L.quiz==='findC'||L.clef==='bass'?48:60,hi:L.clef==='bass'?72:84,kbBase:L.clef==='bass'?48:60,showNames:false,showColors:false,showStaff:L.quiz==='staff'});
     nextRound();
   }else{
     const s=parseSong(L),mids=s.events.map(e=>e.midi);
@@ -456,8 +480,8 @@ function startLesson(L,keepMode){
     const hi=Math.max(lo+24,12*Math.floor(Math.max.apply(null,mids)/12)+12);
     const two=L.hand==='B';
     G=Object.assign(base,{kind:'play',ev:s.events,len:s.length,beats:L.beats||4,mode:keepMode||L.mode||'wait',bpm:L.bpm||80,speed:old?old.speed:100,
-      two:two,hands:two?(old?old.hands:'B'):(L.hand||'R'),loop:null,loopPick:null,from:0,demo:false,paused:false,laps:0,lo:lo,hi:hi,kbBase:two?60:lo,
-      showNames:P.set.showNames,showColors:P.set.showColors,metro:P.set.metro,showStaff:P.set.showStaff,showFall:P.set.showFall});
+      two:two,hands:two?(old?old.hands:(L.startHands||'B')):(L.hand||'R'),loop:null,loopPick:null,from:0,demo:false,paused:false,laps:0,lo:lo,hi:hi,kbBase:two?60:lo,
+      showNames:L.read?false:P.set.showNames,showColors:L.read?false:P.set.showColors,metro:P.set.metro,showStaff:P.set.showStaff,showFall:P.set.showFall});
     G.bars=Math.ceil(G.len/G.beats);G.score=buildScore();
     buildTimeline();rewind();
   }
@@ -606,7 +630,7 @@ function finish(){
   if(G.kind==='quiz'){acc=G.correct/G.total;stars=acc>=0.9?3:acc>=0.7?2:acc>=0.5?1:0;stat=G.correct+' bonnes réponses du premier coup sur '+G.total;}
   else if(G.mode==='wait'){acc=G.hits/Math.max(1,G.hits+G.wrong);stars=acc>=0.75?2:acc>=0.5?1:0;stat=G.total+' notes · '+G.wrong+' erreur'+(G.wrong>1?'s':'')+' · précision '+Math.round(acc*100)+' %';if(stars>=2)tip='🎯 Pour la 3e étoile : rejoue en mode <b>Tempo</b> (bouton en haut de l\'écran), la musique avancera toute seule.';}
   else{acc=Math.max(0,(G.hits-0.5*G.wrong))/Math.max(1,G.total);stars=acc>=0.9?3:acc>=0.75?2:acc>=0.5?1:0;stat=G.hits+' notes jouées à temps sur '+G.total+' · '+G.wrong+' fausse'+(G.wrong>1?'s':'')+' note'+(G.wrong>1?'s':'')+' · score '+Math.round(acc*100)+' %';if(stars<3)tip='🐢 Astuce : baisse la vitesse à 70 % pour t\'entraîner, puis remonte petit à petit.';}
-  if(G.two&&G.hands!=='B'&&stars>1){stars=1;tip='🙌 Cette main est prête ! Pour gagner les autres étoiles, joue avec <b>2 mains</b>.';}
+  if(G.two&&G.hands!=='B'&&G.hands!==L.solo&&stars>1){stars=1;tip='🙌 Cette main est prête ! Pour gagner les autres étoiles, joue avec <b>2 mains</b>.';}
   const prev=P.stars[L.id]||0;if(!partial&&stars>prev)P.stars[L.id]=stars;
   P.plays[L.id]=(P.plays[L.id]||0)+1;save();
   msg=stars===3?'Incroyable, '+P.name+' ! 🎉':stars===2?'Super, c\'est réussi ! 👏':stars===1?'Pas mal ! Encore un essai et ce sera parfait.':'Courage, on recommence doucement 💪';
@@ -893,10 +917,66 @@ function midiToLesson(buf,title){
   const off=Math.floor(Math.min(...ev.map(e=>e[1]))/beats)*beats;ev.forEach(e=>{e[1]=Math.round((e[1]-off)*1000)/1000;});ev.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
   const last=Math.max(...ev.map(e=>e[1]+Math.min(e[2],beats)));
   return {id:'imp-'+Date.now().toString(36),imp:true,title:title,type:'play',hand:R.length&&Lh.length?'B':R.length?'R':'L',bpm:Math.round(clamp(M.bpm,40,200)),beats:beats,len:Math.ceil(last/beats-0.001)*beats,events:ev};}
+/* ---------- Import de partitions MusicXML (.musicxml, .xml, .mxl) ---------- */
+async function unzipMxl(buf){
+  const dv=new DataView(buf);let eocd=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+  if(eocd<0)throw new Error('Fichier .mxl illisible.');
+  const n=dv.getUint16(eocd+10,true);let off=dv.getUint32(eocd+16,true);const files={},td=new TextDecoder();
+  for(let k=0;k<n;k++){if(dv.getUint32(off,true)!==0x02014b50)break;
+    const method=dv.getUint16(off+10,true),csize=dv.getUint32(off+20,true),nlen=dv.getUint16(off+28,true),elen=dv.getUint16(off+30,true),clen=dv.getUint16(off+32,true),loff=dv.getUint32(off+42,true);
+    files[td.decode(new Uint8Array(buf,off+46,nlen))]={method:method,csize:csize,loff:loff};off+=46+nlen+elen+clen;}
+  async function read(name){const f=files[name],ln=dv.getUint16(f.loff+26,true),le=dv.getUint16(f.loff+28,true),data=new Uint8Array(buf,f.loff+30+ln+le,f.csize);
+    if(f.method===0)return td.decode(data);
+    if(typeof DecompressionStream==='undefined')throw new Error('Ce navigateur ne sait pas ouvrir les .mxl : exporte la partition en .musicxml.');
+    return td.decode(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());}
+  let root=null;
+  if(files['META-INF/container.xml']){const m=(await read('META-INF/container.xml')).match(/full-path="([^"]+)"/);if(m)root=m[1];}
+  if(!root||!files[root])root=Object.keys(files).find(x=>!x.startsWith('META-INF')&&/\.(xml|musicxml)$/i.test(x));
+  if(!root)throw new Error('Aucune partition trouvée dans ce fichier .mxl.');
+  return read(root);
+}
+function xmlToLesson(text,fileTitle,simplify){
+  const doc=new DOMParser().parseFromString(text,'application/xml');
+  if(doc.querySelector('parsererror'))throw new Error('Ce fichier n\'est pas une partition MusicXML valide.');
+  if(doc.documentElement.tagName==='score-timewise')throw new Error('Format MusicXML « timewise » non pris en charge : réexporte depuis MuseScore.');
+  const tEl=doc.querySelector('work-title')||doc.querySelector('movement-title');
+  const part=doc.querySelector('part');if(!part)throw new Error('Aucune portée trouvée dans ce fichier.');
+  const kid=(el,tag)=>Array.from(el.children).find(x=>x.tagName===tag)||null,SV={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  let div=1,sig=0,bpm=0,mStart=0,prevStart=0,notes=[];
+  Array.from(part.children).filter(x=>x.tagName==='measure').forEach(meas=>{
+    let pos=mStart,maxPos=mStart;
+    Array.from(meas.children).forEach(el=>{const tag=el.tagName;
+      if(tag==='attributes'){const d=el.querySelector('divisions');if(d)div=+d.textContent||1;const b=el.querySelector('time beats'),bt=el.querySelector('time beat-type');if(b&&bt&&!sig&&+bt.textContent)sig=(+b.textContent)*4/(+bt.textContent);}
+      else if(tag==='direction'||tag==='sound'){const so=tag==='sound'?el:el.querySelector('sound');if(so&&so.getAttribute('tempo')&&!bpm)bpm=+so.getAttribute('tempo');}
+      else if(tag==='backup'){const d=kid(el,'duration');pos-=d?+d.textContent:0;}
+      else if(tag==='forward'){const d=kid(el,'duration');pos+=d?+d.textContent:0;maxPos=Math.max(maxPos,pos);}
+      else if(tag==='note'){
+        if(kid(el,'grace')||kid(el,'cue'))return;
+        const dEl=kid(el,'duration'),dur=dEl?+dEl.textContent:0,chord=!!kid(el,'chord'),start=chord?prevStart:pos;
+        if(!chord){prevStart=pos;pos+=dur;maxPos=Math.max(maxPos,pos);}
+        if(kid(el,'rest'))return;const p=kid(el,'pitch');if(!p||dur<=0)return;
+        const stEl=kid(el,'staff'),h=stEl&&+stEl.textContent>=2?1:0;
+        const t=Math.round(start/div*48)/48,d=Math.round(dur/div*48)/48;
+        const m=12*(+p.querySelector('octave').textContent+1)+SV[p.querySelector('step').textContent.trim()]+(p.querySelector('alter')?Math.round(+p.querySelector('alter').textContent):0);
+        if(Array.from(el.children).some(x=>x.tagName==='tie'&&x.getAttribute('type')==='stop')){for(let i=notes.length-1;i>=0;i--){const q=notes[i];if(q[0]===m&&q[3]===h&&Math.abs(q[1]+q[2]-t)<0.02){q[2]+=d;return;}}}
+        notes.push([m,t,d,h]);}});
+    mStart=maxPos;});
+  if(!notes.length)throw new Error('Aucune note trouvée dans ce fichier.');
+  if(simplify){const keep={};notes.forEach(n=>{const k=n[3]+'|'+n[1],q=keep[k];if(!q||(n[3]?n[0]<q[0]:n[0]>q[0]))keep[k]=n;});notes=Object.values(keep).sort((a,b)=>a[1]-b[1]);
+    [0,1].forEach(h=>{const hn=notes.filter(n=>n[3]===h);for(let i=0;i<hn.length-1;i++)if(hn[i][1]+hn[i][2]>hn[i+1][1])hn[i][2]=hn[i+1][1]-hn[i][1];});}
+  if(notes.length>4000)throw new Error('Ce morceau est trop long ('+notes.length+' notes).');
+  const beats=clamp(Math.round(sig||4),2,7),off=Math.floor(Math.min(...notes.map(n=>n[1]))/beats)*beats;
+  notes.forEach(n=>{n[1]=Math.round((n[1]-off)*1000)/1000;n[2]=Math.round(n[2]*1000)/1000;});notes.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+  const hasR=notes.some(n=>!n[3]),hasL=notes.some(n=>n[3]),last=Math.max(...notes.map(n=>n[1]+Math.min(n[2],beats)));
+  const title=((tEl&&tEl.textContent.trim())||fileTitle).slice(0,40);
+  return {id:'imp-'+Date.now().toString(36),imp:true,title:title,type:'play',hand:hasR&&hasL?'B':hasR?'R':'L',bpm:Math.round(clamp(bpm||80,40,200)),beats:beats,len:Math.ceil(last/beats-0.001)*beats,events:notes};
+}
 $('#btnImp').onclick=()=>$('#impFile').click();
 $('#impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const say=t=>{$('#impMsg').textContent=t;};
   try{if(f.size>3e6)throw new Error('Ce fichier est trop gros.');
-    const L=midiToLesson(await f.arrayBuffer(),f.name.replace(/\.midi?$/i,'').replace(/[_]+/g,' ').trim().slice(0,40)||'Morceau');
+    const nm=f.name.replace(/\.(midi?|musicxml|xml|mxl)$/i,'').replace(/[_]+/g,' ').trim().slice(0,40)||'Morceau';
+    const L=/\.(musicxml|xml|mxl)$/i.test(f.name)?xmlToLesson(/\.mxl$/i.test(f.name)?await unzipMxl(await f.arrayBuffer()):await f.text(),nm,$('#impSimple').checked):midiToLesson(await f.arrayBuffer(),nm);
     const n=prompt('Nom du morceau :',L.title);if(n===null)return;L.title=n.trim().slice(0,40)||L.title;
     IMP.push(L);if(!saveImports()){IMP.pop();throw new Error('Plus assez de place : supprime un morceau importé.');}
     renderImports();say('« '+L.title+' » est ajouté : '+L.events.length+' notes, '+(L.len/L.beats)+' mesures.');}
