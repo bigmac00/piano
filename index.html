@@ -154,7 +154,7 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
       Sans piano, tu peux jouer avec le clavier à l'écran (au doigt ou à la souris) ou avec le clavier de l'ordinateur : touches <b>Q S D F G H J K</b> pour les blanches, <b>Z E T Y U</b> pour les noires (sur un clavier AZERTY). Dans les morceaux à deux mains, la rangée du bas <b>W X C V B N ,</b> joue la main gauche. La barre d'espace met en pause.
     </div>
     <div class="btns"><button class="ghost" id="btnParent">👨‍👧 Espace parent</button></div>
-    <p class="muted" style="text-align:center;font-size:13px">Version 6.3 · 28 décembre</p>
+    <p class="muted" style="text-align:center;font-size:13px">Version 6.4 · 28 décembre</p>
   </div>
 </section>
 
@@ -280,8 +280,34 @@ const LEVELS=[
   {id:'2-8',title:'Hymne à la joie',type:'play',hand:'R',bpm:80,song:'E4/1 E4/1 F4/1 G4/1 G4/1 F4/1 E4/1 D4/1 C4/1 C4/1 D4/1 E4/1 E4/2 D4/2 E4/1 E4/1 F4/1 G4/1 G4/1 F4/1 E4/1 D4/1 C4/1 C4/1 D4/1 E4/1 D4/2 C4/2',
    intro:{title:'Hymne à la joie',text:['Le grand final du niveau 2 : une mélodie de Beethoven !','Tu n\'as besoin que de tes 5 doigts en position de Do.'],tip:'Réussis-le en mode Tempo pour finir le niveau 2 avec 3 étoiles ⭐⭐⭐'}}
  ]},
+ {id:7,title:'Rythme · Taper le bon rythme',lessons:[
+  {id:'ry-1',tag:'Rythme 1',req:'2-2',rhythm:true,title:'Noires et blanches',type:'play',hand:'R',mode:'tempo',bpm:70,
+   song:'B4/1 B4/1 B4/2 B4/1 B4/1 B4/2 B4/2 B4/2 B4/1 B4/1 B4/2',
+   intro:{title:'Le jeu du rythme',text:['Ici, <b>les notes n\'ont pas d\'importance</b> : tape sur <b>n\'importe quelle touche</b>, seul le moment compte !','Une noire dure 1 temps (« ta »), une blanche dure 2 temps (« ta-a »).','Écoute le métronome et tape pile quand la note arrive sur la ligne.'],tip:'Dis le rythme à voix haute en tapant : « ta, ta, ta-a ». Touche « Écouter » pour l\'entendre d\'abord.'}},
+  {id:'ry-2',tag:'Rythme 2',rhythm:true,title:'La ronde et les silences',type:'play',hand:'R',mode:'tempo',bpm:70,
+   song:'B4/4 B4/1 R/1 B4/1 R/1 B4/2 R/2 B4/1 B4/1 B4/1 R/1',
+   intro:{title:'La ronde et les silences',text:['La <b>ronde</b> dure 4 temps : une seule note pour toute la mesure.','Un <b>silence</b> : on ne tape pas, mais on continue à compter dans sa tête.'],tip:'Pendant les silences, tu peux hocher la tête au rythme du métronome.'}},
+  {id:'ry-3',tag:'Rythme 3',rhythm:true,title:'Les croches',type:'play',hand:'R',mode:'tempo',bpm:66,
+   song:'B4/1 B4/1 B4/0.5 B4/0.5 B4/1 B4/0.5 B4/0.5 B4/0.5 B4/0.5 B4/2 B4/1 B4/0.5 B4/0.5 B4/1 B4/1 B4/0.5 B4/0.5 B4/1 B4/2',
+   intro:{title:'Les croches',text:['Deux <b>croches</b> durent ensemble 1 temps : elles vont deux fois plus vite qu\'une noire.','On les dit « ti-ti », et la noire « ta ».'],tip:'Commence à 70 % de vitesse : les croches, c\'est rapide !'}},
+  {id:'ry-4',tag:'Rythme 4',rhythm:true,title:'La noire pointée',type:'play',hand:'R',mode:'tempo',bpm:66,
+   song:'B4/1.5 B4/0.5 B4/2 B4/1.5 B4/0.5 B4/1 B4/1 B4/1 B4/1 B4/1.5 B4/0.5 B4/4',
+   intro:{title:'La noire pointée',text:['Le petit point après une note l\'allonge de moitié : une <b>noire pointée</b> dure 1 temps et demi.','Elle est souvent suivie d\'une croche : « taaa-ti », un rythme long-court, comme dans Jingle Bells.'],tip:'Compte « 1 - et - 2 - et » : la croche tombe sur le « et » du 2.'}},
+  {id:'ry-5',tag:'Rythme 5',rhythm:true,title:'La valse à 3 temps',type:'play',hand:'R',mode:'tempo',bpm:90,beats:3,
+   song:'B4/2 B4/1 B4/2 B4/1 B4/1 B4/1 B4/1 B4/3 B4/1 B4/1 B4/1 B4/2 B4/1 B4/1 B4/1 B4/1 B4/3',
+   intro:{title:'La valse',text:['Cette fois, on compte <b>1, 2, 3 – 1, 2, 3</b>.','Le métronome tape plus fort sur le « 1 » : c\'est le temps où l\'on danse le pas le plus fort.','La blanche pointée dure 3 temps : une mesure entière.'],tip:'Balance-toi de gauche à droite sur le « 1 ».'}},
+  {id:'ry-6',tag:'Rythme 6 · 2 mains',rhythm:true,title:'Chacune son tour',type:'play',hand:'B',mode:'tempo',bpm:70,
+   songR:'B4/1 B4/1 B4/2 R/4 B4/1 B4/1 B4/1 B4/1 R/4',songL:'R/4 D3/1 D3/1 D3/2 R/4 D3/2 D3/2',
+   intro:{title:'Le rythme à 2 mains : chacune son tour',text:['Maintenant, les deux mains tapent le rythme, chacune son tour.','<b>Main droite</b> : tape à droite du Do du milieu. <b>Main gauche</b> : tape à gauche.','Les notes exactes n\'ont toujours pas d\'importance.'],tip:'Pose les deux mains sur le clavier avant de commencer, prêtes à taper.'}},
+  {id:'ry-7',tag:'Rythme 7 · 2 mains',rhythm:true,title:'Les deux mains ensemble',type:'play',hand:'B',mode:'tempo',bpm:66,
+   songR:'B4/1 B4/1 B4/1 B4/1 B4/1 B4/1 B4/2 B4/0.5 B4/0.5 B4/1 B4/1 B4/1 B4/1 B4/1 B4/2',songL:'D3/2 D3/2 D3/2 D3/2 D3/1 D3/1 D3/2 D3/4',
+   intro:{title:'Les deux mains ensemble',text:['Les deux mains tapent <b>en même temps</b>, mais pas le même rythme.','Souvent, la main gauche joue des notes longues pendant que la droite va plus vite.'],tip:'Travaille d\'abord chaque main seule avec les boutons Droite / Gauche.'}},
+  {id:'ry-8',tag:'Rythme 8 · défi',rhythm:true,title:'Le tambour et la mélodie',type:'play',hand:'B',mode:'tempo',bpm:66,
+   songR:'B4/1.5 B4/0.5 B4/1 B4/1 B4/2 B4/2 B4/1 B4/0.5 B4/0.5 B4/1 B4/1 B4/4',songL:'D3/1 D3/1 D3/1 D3/1 D3/1 D3/1 D3/1 D3/1 D3/1 D3/1 D3/1 D3/1 D3/1 D3/1 D3/1 D3/1',
+   intro:{title:'Le défi : le tambour et la mélodie',text:['La main gauche est un <b>tambour</b> : une note à chaque temps, sans jamais s\'arrêter.','La main droite tape un rythme différent par-dessus, avec des notes pointées et des croches.','C\'est le défi de l\'indépendance des mains, celui des vrais pianistes !'],tip:'Si c\'est trop dur, baisse la vitesse à 60 % et utilise la boucle sur une mesure.'}}
+ ]},
  {id:3,title:'Niveau 3 · Les deux mains',lessons:[
-  {id:'3-1',title:'Chacune son tour',type:'play',hand:'B',bpm:66,
+  {id:'3-1',req:'2-8',title:'Chacune son tour',type:'play',hand:'B',bpm:66,
    songR:'C4/1 D4/1 E4/2 R/4 E4/1 D4/1 C4/2 R/4 C4/1 E4/1 G4/2 R/4 G4/1 E4/1 C4/2 C4/4',
    songL:'R/4 C3/1 D3/1 E3/2 R/4 E3/1 D3/1 C3/2 R/4 C3/1 E3/1 G3/2 R/4 C3/4',
    intro:{title:'Chacune son tour',text:['La main droite pose une question, la main gauche répond la même chose, plus bas.','Place les deux mains avant de commencer : pouce droit sur le Do du milieu, petit doigt gauche sur le Do d\'en dessous.','À la toute fin, les deux mains jouent Do <b>ensemble</b>.'],tip:'Avec le bouton « Mains », tu peux travailler une main seule : l\'ordinateur joue l\'autre !'}},
@@ -514,13 +540,13 @@ function startLesson(L,keepMode){
     nextRound();
   }else{
     const s=parseSong(L),mids=s.events.map(e=>e.midi);
-    s.events.forEach(e=>{e.finger=L.imp?'':e.f||fingerOf(e.midi,e.hand);});
+    s.events.forEach(e=>{e.finger=(L.imp||L.rhythm)?'':e.f||fingerOf(e.midi,e.hand);});
     const lo=12*Math.floor(Math.min.apply(null,mids)/12);
     const hi=Math.max(lo+24,12*Math.floor(Math.max.apply(null,mids)/12)+12);
     const two=L.hand==='B';
     G=Object.assign(base,{kind:'play',ev:s.events,len:s.length,beats:L.beats||4,mode:keepMode||L.mode||'wait',bpm:L.bpm||80,speed:old?old.speed:100,
       two:two,hands:two?(old?old.hands:(L.startHands||'B')):(L.hand||'R'),loop:null,loopPick:null,from:0,demo:false,paused:false,laps:0,lo:lo,hi:hi,kbBase:two?60:lo,
-      showNames:L.read?false:P.set.showNames,showColors:L.read?false:P.set.showColors,metro:P.set.metro,showStaff:P.set.showStaff,showFall:P.set.showFall,appSound:P.set.appSound});
+      showNames:(L.read||L.rhythm)?false:P.set.showNames,showColors:(L.read||L.rhythm)?false:P.set.showColors,metro:P.set.metro,showStaff:P.set.showStaff,showFall:P.set.showFall,appSound:P.set.appSound});
     G.bars=Math.ceil(G.len/G.beats);G.score=buildScore();
     buildTimeline();rewind();
   }
@@ -626,22 +652,25 @@ function addConf(exp,got){if(exp==null||exp%12===got%12)return;const k=nameOf(ex
 function feedback(text,color,ms){G.fb={text:text,color:color,t:performance.now(),ms:ms||800};}
 function playNote(m){
   if(G.paused){setPause(false);return;}
+  /* exercices de rythme : la hauteur ne compte pas ; à 2 mains, la main gauche tape à gauche du Do du milieu */
+  const same=(e,k)=>G.L.rhythm?(G.two?((k<60)===(e.hand==='L')):true):e.midi===k;
   if(G.demo||(G.mode==='tempo'&&G.cur<G.start-0.6))return;
   const now=performance.now();G.lastPlay=now;
   if(G.mode==='wait'){
     const st=G.steps[G.idx];if(!st)return;
     const early=G.cur<G.start-0.6; // la note descend encore : on accepte la bonne touche, on ne compte pas les autres
-    const e=st.notes.find(x=>x.midi===m&&!x.state)||st.notes.find(x=>x.midi===m&&x.state==='hit'&&x.rel);
+    const e=st.notes.find(x=>same(x,m)&&!x.state)||st.notes.find(x=>same(x,m)&&x.state==='hit'&&x.rel);
     /* accord : une note relâchée depuis moins d'une seconde compte encore ; au-delà, il faut la rejouer */
     if(e){e.state='hit';e.rel=0;G.flash[m]={ok:true,t:now};st.notes.forEach(x=>{if(x.rel&&now-x.rel>=1000){x.state=null;x.rel=0;}});if(st.notes.every(x=>x.state==='hit')){G.hits+=st.notes.length;G.idx++;}}
     else if(early)return;
-    else if(!st.notes.some(x=>x.midi===m)&&st.notes.some(x=>!x.state&&x.midi%12===m%12)){
+    else if(!G.L.rhythm&&!st.notes.some(x=>x.midi===m)&&st.notes.some(x=>!x.state&&x.midi%12===m%12)){
       const o=st.notes.filter(x=>!x.state&&x.midi%12===m%12)[0];G.flash[m]={ok:false,t:now};feedback('C\'est bien un '+nameOf(m)+', mais plus '+(o.midi>m?'à droite →':'← à gauche'),'#B65C00',2500);}
-    else if(!st.notes.some(x=>x.midi===m)){G.wrong++;G.flash[m]={ok:false,t:now};
+    else if(G.L.rhythm&&!st.notes.some(x=>same(x,m))){G.wrong++;G.flash[m]={ok:false,t:now};feedback(m<60?'C\'est le tour de la main droite →':'← C\'est le tour de la main gauche','#B65C00',2000);}
+    else if(!G.L.rhythm&&!st.notes.some(x=>x.midi===m)){G.wrong++;G.flash[m]={ok:false,t:now};
       const p=st.notes.filter(x=>!x.state).sort((a,b)=>Math.abs(a.midi-m)-Math.abs(b.midi-m))[0];if(p)addConf(p.midi,m);feedback('Oups, essaie encore','#E5484D');}
   }else{
     let best=null,near=null;const D=e=>Math.abs(e.t-G.cur);
-    G.ev.forEach(e=>{if(e.state||e.auto||D(e)>WIN)return;if(!near||D(e)<D(near)||(D(e)===D(near)&&Math.abs(e.midi-m)<Math.abs(near.midi-m)))near=e;if(e.midi===m&&(!best||D(e)<D(best)))best=e;});
+    G.ev.forEach(e=>{if(e.state||e.auto||D(e)>WIN)return;if(!near||D(e)<D(near)||(D(e)===D(near)&&Math.abs(e.midi-m)<Math.abs(near.midi-m)))near=e;if(same(e,m)&&(!best||D(e)<D(best)))best=e;});
     if(best){best.state='hit';G.hits++;G.flash[m]={ok:true,t:now};const d=D(best);feedback(d<0.18?'Parfait !':'Bien !',d<0.18?'#2BB673':'#3E8EF7');}
     else{G.wrong++;G.flash[m]={ok:false,t:now};if(near)addConf(near.midi,m);}
   }
