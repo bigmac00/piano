@@ -73,6 +73,17 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
 .bars div{flex:1;text-align:center;font-size:12px;color:var(--muted)}
 .bars i{display:block;background:var(--accent);border-radius:8px 8px 0 0;margin:0 auto 4px;width:70%;min-height:2px}
 @media (max-width:700px){#staff{width:200px;height:90px}.prompt{font-size:22px}}
+/* --- Bilan de fin de morceau --- */
+.bilan{background:var(--card);border-radius:18px;padding:14px 18px;margin:14px 0;text-align:left;box-shadow:0 2px 0 var(--line)}
+.jauge{display:flex;align-items:center;gap:10px;margin:6px 0;font-weight:700}
+.jauge span{width:78px}.jauge b{width:52px;text-align:right}
+.jauge div{flex:1;height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.jauge i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.bilan p{margin:10px 0 6px;font-size:15px}
+.mes{display:flex;flex-wrap:wrap;gap:6px;max-height:142px;overflow:auto}
+.mes button{min-width:42px;min-height:42px;padding:4px 6px;font-size:14px;border-radius:10px;background:#E3F6EB;color:#18794E;border:2px solid transparent}
+.mes .m1{background:#FFF0C2;color:#7A4B00}
+.mes .m2{background:#FDE3E4;color:#B4232A;border-color:#E5484D}
 /* --- Jeu v2 --- */
 .bar{padding:8px 12px;gap:8px 10px}
 .bar .status{font-size:12px;padding:5px 10px}
@@ -154,7 +165,7 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
       Sans piano, tu peux jouer avec le clavier à l'écran (au doigt ou à la souris) ou avec le clavier de l'ordinateur : touches <b>Q S D F G H J K</b> pour les blanches, <b>Z E T Y U</b> pour les noires (sur un clavier AZERTY). Dans les morceaux à deux mains, la rangée du bas <b>W X C V B N ,</b> joue la main gauche. La barre d'espace met en pause.
     </div>
     <div class="btns"><button class="ghost" id="btnParent">👨‍👧 Espace parent</button></div>
-    <p class="muted" style="text-align:center;font-size:13px">Version 6.4 · 28 décembre</p>
+    <p class="muted" style="text-align:center;font-size:13px">Version 6.5 · 30 décembre</p>
   </div>
 </section>
 
@@ -207,6 +218,12 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
     <div class="stars" id="resStars"></div>
     <p id="resMsg" style="font-size:19px"></p>
     <p class="muted" id="resStats"></p>
+    <div class="bilan" id="bilan">
+      <div id="bilJ"></div>
+      <p id="bilTxt"></p>
+      <div class="mes" id="bilMes"></div>
+      <div class="btns" id="bilBtns"><button id="btnDrill"></button></div>
+    </div>
     <div class="tip" id="resTip"></div>
     <div class="btns">
       <button class="ghost" id="btnResMenu">Menu</button>
@@ -578,8 +595,8 @@ function rewind(count){
   const from=G.loop?G.loop.a*G.beats:G.from,to=G.loop?Math.min(G.len,(G.loop.b+1)*G.beats):G.len;
   stopAll();
   G.start=from;G.end=to;G.cur=from-(count==null?(G.mode==='wait'?2:G.beats):count);G.idx=0;G.hits=0;G.wrong=0;G.miss=0;G.lastT=from;
-  G.steps=[];
-  G.ev.forEach(e=>{e.played=false;e.rel=0;e.auto=G.demo||(G.hands!=='B'&&e.hand!==G.hands);
+  G.steps=[];G.barErr=[];
+  G.ev.forEach(e=>{e.played=false;e.rel=0;e.off=null;e.auto=G.demo||(G.hands!=='B'&&e.hand!==G.hands);
     e.state=(e.t<from-0.001||e.t>=to-0.001)?'out':null;
     if(e.state)return;
     G.lastT=Math.max(G.lastT,e.t);
@@ -601,7 +618,7 @@ $('#btnOpts').onclick=()=>{$('#opts').classList.toggle('on');sizeCanvas();};
 $('#btnQuit').onclick=()=>{leaveGame();renderHome();show('home');};
 $('#btnListen').onclick=inPlay(()=>{ac();G.demo=!G.demo;G.paused=false;rewind(G.demo?0.5:null);syncCtrls();});
 $('#btnLoop').onclick=inPlay(()=>{
-  if(G.loop){G.loop=null;G.loopPick=null;G.from=0;}
+  if(G.loop){G.loop=null;G.loopPick=null;G.from=0;if(G.drill){G.speed=G.drill.speed;G.drill=null;}}
   else{const a=clamp(Math.floor(Math.max(0,G.cur)/G.beats),0,G.bars-1);G.loop={a:a,b:a};G.loopPick='first';G.laps=0;}
   G.paused=false;rewind();syncCtrls();});
 function leaveGame(){if(G)G.running=false;cancelAnimationFrame(raf);stopAll();keepAwake(false);}
@@ -609,7 +626,7 @@ function leaveGame(){if(G)G.running=false;cancelAnimationFrame(raf);stopAll();ke
 /* Frise des mesures : toucher pour s'y rendre, ou pour choisir la boucle */
 function buildTimeline(){const t=$('#tl');t.innerHTML='';G.tlKey='';for(let i=0;i<G.bars;i++){const b=document.createElement('button');b.textContent=i+1;b.setAttribute('aria-label','Mesure '+(i+1));b.onclick=inPlay(()=>tapBar(i));t.appendChild(b);}}
 function tapBar(i){
-  if(G.loop){if(G.loopPick==='second'){const a=G.loop.a;G.loop={a:Math.min(a,i),b:Math.max(a,i)};G.loopPick=null;}else{G.loop={a:i,b:i};G.loopPick='second';}G.laps=0;}
+  if(G.loop){if(G.loopPick==='second'){const a=G.loop.a;G.loop={a:Math.min(a,i),b:Math.max(a,i)};G.loopPick=null;}else{G.loop={a:i,b:i};G.loopPick='second';}G.laps=0;if(G.drill)G.drill.ok=0;}
   else G.from=i*G.beats;
   G.paused=false;rewind();syncCtrls();}
 function drawTimeline(){const c=Math.floor(Math.max(G.start,Math.min(G.cur,G.end-0.01))/G.beats),k=c+'|'+(G.loop?G.loop.a+'-'+G.loop.b:'');if(k===G.tlKey)return;G.tlKey=k;
@@ -634,7 +651,7 @@ function stepPlay(dt){
   if(wait){
     const doneT=G.idx>0?G.steps[G.idx-1].t:-1e9;
     if(prev<doneT)nc=Math.min(doneT,prev+dt*bps*6); // elle a joué en avance : on rattrape
-    if(st&&nc>=st.t)nc=st.t;
+    if(st&&nc>=st.t){nc=st.t;if(prev>=st.t-1e-9)st.w=(st.w||0)+dt;} // st.w : secondes d'hésitation
   }else if(!G.demo)G.ev.forEach(e=>{if(!e.auto&&!e.state&&nc>e.t+WIN){e.state='miss';G.miss++;}});
   if(!G.demo&&((G.metro&&G.mode==='tempo')||(prev<G.start&&!G.idx))){const a=Math.floor(prev),b=Math.floor(nc);if(b>a&&b<G.end)click(((b%G.beats)+G.beats)%G.beats===0);}
   G.ev.forEach(e=>{if(!e.auto||e.played||e.state==='out')return;
@@ -643,12 +660,14 @@ function stepPlay(dt){
   const over=wait?(G.idx>=G.steps.length&&nc>=Math.min(G.end,G.lastT+1.5)):nc>=G.end+(G.loop?0:0.5);
   if(over){
     if(G.demo){G.demo=false;rewind();syncCtrls();}
-    else if(G.loop){G.laps++;const ok=G.total>0&&!G.wrong&&!G.miss;rewind(G.mode==='wait'?1:G.beats);feedback(ok?'Sans faute !':'On recommence',ok?'#2BB673':'#6C4CE0');}
+    else if(G.loop){G.laps++;const ok=G.total>0&&!G.wrong&&!G.miss;if(G.drill){G.drill.ok=ok?G.drill.ok+1:0;if(G.drill.ok>=2){drillDone();return;}}
+      rewind(G.mode==='wait'?1:G.beats);feedback(ok?(G.drill?'Sans faute ! Encore une fois':'Sans faute !'):'On recommence',ok?'#2BB673':'#6C4CE0');}
     else{finish();return;}
   }
   $('#hud').textContent=G.demo?'Écoute bien…':G.loop&&G.loopPick==='first'?'Touche la 1re mesure à répéter':G.loop&&G.loopPick==='second'?'Touche la dernière mesure':(G.loop?'Tour '+(G.laps+1)+' · ':'')+G.hits+' / '+G.total+(G.wrong?' · '+G.wrong+' erreur'+(G.wrong>1?'s':''):'');
 }
 function addConf(exp,got){if(exp==null||exp%12===got%12)return;const k=nameOf(exp)+'→'+nameOf(got);P.conf[k]=(P.conf[k]||0)+1;G.conf[k]=(G.conf[k]||0)+1;}
+function barError(t){const b=clamp(Math.floor(t/G.beats+1e-6),0,G.bars-1);G.barErr[b]=(G.barErr[b]||0)+1;}
 function feedback(text,color,ms){G.fb={text:text,color:color,t:performance.now(),ms:ms||800};}
 function playNote(m){
   if(G.paused){setPause(false);return;}
@@ -665,14 +684,14 @@ function playNote(m){
     else if(early)return;
     else if(!G.L.rhythm&&!st.notes.some(x=>x.midi===m)&&st.notes.some(x=>!x.state&&x.midi%12===m%12)){
       const o=st.notes.filter(x=>!x.state&&x.midi%12===m%12)[0];G.flash[m]={ok:false,t:now};feedback('C\'est bien un '+nameOf(m)+', mais plus '+(o.midi>m?'à droite →':'← à gauche'),'#B65C00',2500);}
-    else if(G.L.rhythm&&!st.notes.some(x=>same(x,m))){G.wrong++;G.flash[m]={ok:false,t:now};feedback(m<60?'C\'est le tour de la main droite →':'← C\'est le tour de la main gauche','#B65C00',2000);}
-    else if(!G.L.rhythm&&!st.notes.some(x=>x.midi===m)){G.wrong++;G.flash[m]={ok:false,t:now};
+    else if(G.L.rhythm&&!st.notes.some(x=>same(x,m))){G.wrong++;barError(st.t);G.flash[m]={ok:false,t:now};feedback(m<60?'C\'est le tour de la main droite →':'← C\'est le tour de la main gauche','#B65C00',2000);}
+    else if(!G.L.rhythm&&!st.notes.some(x=>x.midi===m)){G.wrong++;barError(st.t);G.flash[m]={ok:false,t:now};
       const p=st.notes.filter(x=>!x.state).sort((a,b)=>Math.abs(a.midi-m)-Math.abs(b.midi-m))[0];if(p)addConf(p.midi,m);feedback('Oups, essaie encore','#E5484D');}
   }else{
     let best=null,near=null;const D=e=>Math.abs(e.t-G.cur);
     G.ev.forEach(e=>{if(e.state||e.auto||D(e)>WIN)return;if(!near||D(e)<D(near)||(D(e)===D(near)&&Math.abs(e.midi-m)<Math.abs(near.midi-m)))near=e;if(same(e,m)&&(!best||D(e)<D(best)))best=e;});
-    if(best){best.state='hit';G.hits++;G.flash[m]={ok:true,t:now};const d=D(best);feedback(d<0.18?'Parfait !':'Bien !',d<0.18?'#2BB673':'#3E8EF7');}
-    else{G.wrong++;G.flash[m]={ok:false,t:now};if(near)addConf(near.midi,m);}
+    if(best){best.state='hit';best.off=G.cur-best.t;G.hits++;G.flash[m]={ok:true,t:now};const d=D(best);feedback(d<0.18?'Parfait !':'Bien !',d<0.18?'#2BB673':'#3E8EF7');}
+    else{G.wrong++;barError(near?near.t:Math.max(G.start,G.cur));G.flash[m]={ok:false,t:now};if(near)addConf(near.midi,m);}
   }
 }
 
@@ -692,13 +711,62 @@ function quizNote(m){
   else{G.tries++;G.flash[m]={ok:false,t:performance.now()};addConf(G.L.quiz==='staff'?G.target:60+tpc,m);feedback('Pas tout à fait…','#E5484D');if(G.tries>=2)G.hint=true;}
 }
 
+/* ---------- Bilan : justesse, rythme et mesures à retravailler ---------- */
+function bilan(){
+  const wait=G.mode==='wait',hit=G.ev.filter(e=>e.state==='hit'),bars=[];
+  const bar=t=>Math.min(G.bars-1,Math.floor(t/G.beats+1e-6));
+  G.steps.forEach((st,i)=>{const b=bar(st.t),o=bars[b]||(bars[b]={i:b,bad:0});
+    st.notes.forEach(e=>{if(e.state==='miss')o.bad++;else if(e.off!=null&&Math.abs(e.off)>0.3)o.bad+=0.5;});
+    if(wait&&i&&(st.w||0)>2)o.bad+=0.5;});
+  G.barErr.forEach((n,b)=>{const o=bars[b]||(bars[b]={i:b,bad:0});o.bad+=n;});
+  const juste=hit.length/Math.max(1,hit.length+G.wrong+G.miss);
+  let ryt=null,avance=0;
+  if(wait){const r=G.steps.slice(1);if(r.length)ryt=r.reduce((a,st)=>a+((st.w||0)<=0.8?1:(st.w||0)<=2?0.5:0),0)/r.length;}
+  else if(hit.length){ryt=hit.reduce((a,e)=>a+(Math.abs(e.off)<0.18?1:0.5),0)/hit.length;avance=hit.reduce((a,e)=>a+e.off,0)/hit.length;}
+  /* passage le plus difficile : mesures ratées qui se suivent, 3 au maximum */
+  let pire=null;
+  for(let a=0;a<G.bars;a++){let sum=0;for(let b=a;b<Math.min(G.bars,a+3);b++){if(!bars[b]||bars[b].bad<1)break;sum+=bars[b].bad;if(!pire||sum>pire.sum)pire={a:a,b:b,sum:sum};}}
+  return {wait:wait,juste:juste,ryt:ryt,avance:avance,bars:bars.filter(Boolean),pire:pire};
+}
+const mesTxt=(a,b)=>a===b?'la mesure '+(a+1):'les mesures '+(a+1)+(b===a+1?' et ':' à ')+(b+1);
+function showBilan(){
+  const box=$('#bilan');box.style.display=G.kind==='play'&&G.total?'block':'none';if(G.kind!=='play'||!G.total)return;
+  const r=bilan(),jauge=(n,v)=>'<div class="jauge"><span>'+n+'</span><div><i style="width:'+Math.round(v*100)+'%"></i></div><b>'+Math.round(v*100)+' %</b></div>';
+  $('#bilJ').innerHTML=jauge(G.L.rhythm?'Frappes':'Justesse',r.juste)+(r.ryt==null?'':jauge(r.wait?'Fluidité':'Rythme',r.ryt));
+  let t='';
+  if(!r.wait&&Math.abs(r.avance)>0.12)t=r.avance<0?'⏱ Tu joues un peu en avance : écoute bien le métronome. ':'⏱ Tu joues un peu en retard : prépare tes doigts avant la note. ';
+  else if(r.wait&&r.ryt!=null&&r.ryt<0.6)t='⏱ Tu cherches encore tes notes, c\'est normal : rejoue, ça viendra tout seul. ';
+  $('#bilTxt').textContent=t+(r.pire?'Touche une mesure pour la retravailler.':'Aucune mesure à retravailler, bravo !');
+  const g=$('#bilMes');g.innerHTML='';
+  r.bars.forEach(o=>{const b=document.createElement('button'),k=o.bad>=2?2:o.bad>=1?1:0;b.className='m'+k;b.textContent=(o.i+1)+(k===2?' ✗':k===1?' ~':' ✓');
+    b.setAttribute('aria-label','Mesure '+(o.i+1)+(k===2?', à retravailler':k===1?', presque réussie':', réussie'));b.onclick=()=>startDrill(o.i,o.i);g.appendChild(b);});
+  $('#bilBtns').style.display=r.pire?'flex':'none';
+  if(r.pire){$('#btnDrill').textContent='🎯 Retravailler '+mesTxt(r.pire.a,r.pire.b);$('#btnDrill').onclick=()=>startDrill(r.pire.a,r.pire.b);}
+}
+/* Répète un passage jusqu'à 2 tours de suite sans faute ; plus lentement en mode Tempo */
+function startDrill(a,b){
+  ac();const mode=G.mode,speed=G.speed;startLesson(G.L,mode);
+  G.drill={mode:mode,speed:speed,ok:0};if(mode==='tempo')G.speed=Math.min(speed,70);
+  G.loop={a:a,b:b};G.laps=0;rewind();syncCtrls();
+}
+function drillDone(){
+  leaveGame();const L=G.L,d=G.drill,l=G.loop;
+  $('#resTitle').textContent=L.title;$('#resStars').style.display='none';$('#bilan').style.display='none';
+  $('#resMsg').textContent='Passage maîtrisé, '+P.name+' ! 💪';
+  $('#resStats').textContent='Deux tours sans faute sur '+mesTxt(l.a,l.b)+'.';
+  $('#resTip').textContent='⭐ Rejoue maintenant tout le morceau pour gagner des étoiles.';$('#resTip').style.display='block';
+  $('#btnResNext').style.display='none';
+  $('#btnResAgain').textContent='↺ Rejouer tout le morceau';$('#btnResAgain').onclick=()=>{G.speed=d.speed;startLesson(L,d.mode);};
+  show('result');
+}
+
 /* ---------- Fin et étoiles ---------- */
 function finish(){
   leaveGame();
   const L=G.L,partial=G.kind==='play'&&G.from>0;let acc,stars,msg,stat,tip='';
   if(G.kind==='quiz'){acc=G.correct/G.total;stars=acc>=0.9?3:acc>=0.7?2:acc>=0.5?1:0;stat=G.correct+' bonnes réponses du premier coup sur '+G.total;}
-  else if(G.mode==='wait'){acc=G.hits/Math.max(1,G.hits+G.wrong);stars=acc>=0.75?2:acc>=0.5?1:0;stat=G.total+' notes · '+G.wrong+' erreur'+(G.wrong>1?'s':'')+' · précision '+Math.round(acc*100)+' %';if(stars>=2)tip='🎯 Pour la 3e étoile : rejoue en mode <b>Tempo</b> (bouton en haut de l\'écran), la musique avancera toute seule.';}
-  else{acc=Math.max(0,(G.hits-0.5*G.wrong))/Math.max(1,G.total);stars=acc>=0.9?3:acc>=0.75?2:acc>=0.5?1:0;stat=G.hits+' notes jouées à temps sur '+G.total+' · '+G.wrong+' fausse'+(G.wrong>1?'s':'')+' note'+(G.wrong>1?'s':'')+' · score '+Math.round(acc*100)+' %';if(stars<3)tip='🐢 Astuce : baisse la vitesse à 70 % pour t\'entraîner, puis remonte petit à petit.';}
+  else if(G.mode==='wait'){acc=G.hits/Math.max(1,G.hits+G.wrong);stars=acc>=0.75?2:acc>=0.5?1:0;stat=G.total+' notes · '+G.wrong+' erreur'+(G.wrong>1?'s':'');if(stars>=2)tip='🎯 Pour la 3e étoile : rejoue en mode <b>Tempo</b> (bouton en haut de l\'écran), la musique avancera toute seule.';}
+  else{acc=Math.max(0,(G.hits-0.5*G.wrong))/Math.max(1,G.total);stars=acc>=0.9?3:acc>=0.75?2:acc>=0.5?1:0;stat=G.hits+' notes jouées à temps sur '+G.total+' · '+G.wrong+' fausse'+(G.wrong>1?'s':'')+' note'+(G.wrong>1?'s':'');if(stars<3)tip='🐢 Astuce : baisse la vitesse à 70 % pour t\'entraîner, puis remonte petit à petit.';}
   if(G.two&&G.hands!=='B'&&G.hands!==L.solo&&stars>1){stars=1;tip='🙌 Cette main est prête ! Pour gagner les autres étoiles, joue avec <b>2 mains</b>.';}
   const prev=P.stars[L.id]||0;if(!partial&&stars>prev)P.stars[L.id]=stars;
   P.plays[L.id]=(P.plays[L.id]||0)+1;save();
@@ -715,7 +783,8 @@ function finish(){
   const nb=$('#btnResNext');nb.style.display=nx?'inline-block':'none';nb.disabled=!(nx&&unlocked(i+1));
   nb.textContent=nx&&unlocked(i+1)?'Leçon suivante →':'🔒 2 étoiles pour débloquer la suite';
   nb.onclick=()=>{if(nx)openIntro(nx);};
-  $('#btnResAgain').onclick=()=>startLesson(L,G.mode);
+  $('#btnResAgain').textContent='↺ Rejouer';$('#btnResAgain').onclick=()=>startLesson(L,G.mode);
+  showBilan();
   show('result');
 }
 $('#btnResMenu').onclick=()=>{renderHome();show('home');};
