@@ -84,6 +84,11 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
 .mes button{min-width:42px;min-height:42px;padding:4px 6px;font-size:14px;border-radius:10px;background:#E3F6EB;color:#18794E;border:2px solid transparent}
 .mes .m1{background:#FFF0C2;color:#7A4B00}
 .mes .m2{background:#FDE3E4;color:#B4232A;border-color:#E5484D}
+.ses{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.ses:last-child{border-bottom:0}
+.ses>b{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#EEE8FF;color:var(--accent)}
+.ses.ok>b{background:#E3F6EB;color:#18794E}
+.ses small{display:block;color:var(--muted);font-size:13px}
 /* --- Jeu v2 --- */
 .bar{padding:8px 12px;gap:8px 10px}
 .bar .status{font-size:12px;padding:5px 10px}
@@ -156,6 +161,7 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
     </div>
     <div class="chips" id="stats"></div>
     <div id="nextCard"></div>
+    <div id="sesCard"></div>
     <div id="levels"></div>
     <div class="card"><h2>Mes morceaux</h2><p class="help" style="margin:4px 0">Ajoute un morceau à partir d'un fichier MIDI (.mid) ou MusicXML (.musicxml, .mxl), par exemple une partition du domaine public téléchargée sur MuseScore. Il reste sur cet appareil.</p><div class="grid" id="impGrid"></div><p class="help" id="impMsg" role="status"></p><button class="ghost" id="btnImp">＋ Importer un morceau</button> <label class="help"><input type="checkbox" id="impSimple" checked> MusicXML : version simplifiée (mélodie + basse)</label><input type="file" id="impFile" hidden aria-label="Fichier MIDI"></div>
     <div id="revCard"></div>
@@ -165,7 +171,7 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
       Sans piano, tu peux jouer avec le clavier à l'écran (au doigt ou à la souris) ou avec le clavier de l'ordinateur : touches <b>Q S D F G H J K</b> pour les blanches, <b>Z E T Y U</b> pour les noires (sur un clavier AZERTY). Dans les morceaux à deux mains, la rangée du bas <b>W X C V B N ,</b> joue la main gauche. La barre d'espace met en pause.
     </div>
     <div class="btns"><button class="ghost" id="btnParent">👨‍👧 Espace parent</button></div>
-    <p class="muted" style="text-align:center;font-size:13px">Version 6.6 · 31 décembre</p>
+    <p class="muted" style="text-align:center;font-size:13px">Version 6.7 · 1er janvier</p>
   </div>
 </section>
 
@@ -209,6 +215,16 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
   <div class="prompt" id="prompt"></div>
   <canvas id="staff"></canvas>
   <canvas id="cv"></canvas>
+</section>
+
+<!-- Séance du jour -->
+<section id="seance" class="screen center">
+  <div class="wrap intro">
+    <h1 id="sesTitle"></h1>
+    <p class="muted" id="sesMsg"></p>
+    <div class="bilan" id="sesList"></div>
+    <div class="btns"><button class="ghost" id="btnSesMenu">← Menu</button><button id="btnSesGo"></button></div>
+  </div>
 </section>
 
 <!-- Résultat -->
@@ -443,7 +459,7 @@ const AVATARS=['🎹','🦊','🐱','🐼','🦄','🐸','🦁','🐧','🚀','�
 const MEM={};
 function rd(k){try{const s=localStorage.getItem(k);if(s)return JSON.parse(s);}catch(e){}return MEM[k]||null;}
 function wr(k,v){MEM[k]=v;try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
-function fill(p){p=p||{};p.name=p.name||'';p.stars=p.stars||{};p.days=p.days||{};p.conf=p.conf||{};p.plays=p.plays||{};
+function fill(p){p=p||{};p.name=p.name||'';p.stars=p.stars||{};p.days=p.days||{};p.conf=p.conf||{};p.plays=p.plays||{};p.weak=p.weak||{};p.sess=p.sess||null;
   p.set=Object.assign({showNames:true,showColors:true,metro:true,showStaff:true,showFall:true,appSound:true,all:false},p.set||{});return p;}
 /* La sauvegarde d'origine (un seul joueur) devient le premier profil, sans être déplacée */
 let U=rd(UKEY),curU=null,P=fill(null);
@@ -494,12 +510,20 @@ function initMIDI(){if(!navigator.requestMIDIAccess){setStatus('nomidi');return;
   navigator.requestMIDIAccess().then(a=>{midiBusy=false;if(midiAccess&&midiAccess!==a)midiAccess.onstatechange=null;midiAccess=a;a.onstatechange=()=>bindInputs();bindInputs();}).catch(()=>{midiBusy=false;setStatus('denied');});}
 /* Piano éteint ou câble débranché : on le recherche tout seul */
 setInterval(()=>{if(midiAccess&&midiState==='none'&&document.visibilityState==='visible')initMIDI();},4000);
-function onMidi(e){const st=e.data[0]&0xF0,n=e.data[1],v=e.data[2];if(st===0x90&&v>0)noteOn(n,false);else if(st===0x80||(st===0x90&&v===0))noteOff(n);}
+function onMidi(e){const st=e.data[0]&0xF0,n=e.data[1],v=e.data[2];if(st===0xB0&&n===64){pedal=v>=64;return;}if(st===0x90&&v>0)noteOn(n,false);else if(st===0x80||(st===0x90&&v===0))noteOff(n);}
 
 /* ---------- Entrées ---------- */
-const pressed=new Set();
+const pressed=new Set();let pedal=false; // pédale de maintien
 function noteOn(m,local){pressed.add(m);if(local)tone(m,1.2);if(G&&G.running){if(G.kind==='play')playNote(m);else quizNote(m);}}
-function noteOff(m,local){pressed.delete(m);
+/* notes longues (2 temps et plus) : la touche doit rester enfoncée au moins 60 % de la durée, sauf avec la pédale */
+function checkHold(m,local){
+  if(!G||!G.running||G.kind!=='play'||!G.held)return;const e=G.held[m];if(!e)return;delete G.held[m];
+  if(G.paused||pedal||e.dur<2||(local&&G.ev.some(x=>x!==e&&!x.auto&&Math.abs(x.t-e.t)<0.001)))return;
+  const beats=(performance.now()-e.hitAt)/1000*G.bpm*G.speed/6000;
+  if(beats<e.dur*0.6&&!e.short){e.short=true;G.short++;feedback('Garde la touche plus longtemps','#B65C00',1500);}
+}
+const holdFrom=(m,e)=>{if(e.short){e.short=false;G.short--;}e.hitAt=performance.now();G.held[m]=e;};
+function noteOff(m,local){pressed.delete(m);checkHold(m,local);
   /* accord d'une même main : une touche relâchée trop tôt doit être rejouée (sauf à la souris, qui ne peut pas tenir plusieurs touches).
      Quand les deux mains jouent chacune une note, on n'exige pas de les tenir ensemble : sinon le morceau se bloque. */
   if(!local&&G&&G.running&&G.kind==='play'&&G.mode==='wait'&&!G.demo){const st=G.steps[G.idx];if(st&&st.notes.length>1)st.notes.forEach(e=>{if(e.midi===m&&e.state==='hit'&&st.notes.filter(x=>x.hand===e.hand).length>1)e.rel=performance.now();});}}
@@ -516,6 +540,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#game button');i
 function show(id){$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0);}
 
 function renderHome(){
+  SES=null;renderSesCard();
   $('#hello').textContent=(curU?curU.avatar+' ':'')+'Bonjour '+P.name+' !';
   const total=Object.values(P.stars).reduce((a,b)=>a+b,0);
   $('#stats').innerHTML='<div class="chip">⭐ '+total+' étoile'+(total>1?'s':'')+'</div><div class="chip">🔥 '+streak()+' jour(s) d\'affilée</div><div class="chip">⏱ '+Math.round((P.days[dayKey()]||0)/60)+' min aujourd\'hui</div>';
@@ -619,8 +644,8 @@ function rewind(count){
   const from=G.loop?G.loop.a*G.beats:G.from,to=G.loop?Math.min(G.len,(G.loop.b+1)*G.beats):G.len;
   stopAll();
   G.start=from;G.end=to;G.cur=from-(count==null?(G.mode==='wait'?2:G.beats):count);G.idx=0;G.hits=0;G.wrong=0;G.miss=0;G.lastT=from;
-  G.steps=[];G.barErr=[];
-  G.ev.forEach(e=>{e.played=false;e.rel=0;e.off=null;e.auto=G.demo||(G.hands!=='B'&&e.hand!==G.hands);
+  G.steps=[];G.barErr=[];G.held={};G.short=0;
+  G.ev.forEach(e=>{e.played=false;e.rel=0;e.off=null;e.short=false;e.auto=G.demo||(G.hands!=='B'&&e.hand!==G.hands);
     e.state=(e.t<from-0.001||e.t>=to-0.001)?'out':null;
     if(e.state)return;
     G.lastT=Math.max(G.lastT,e.t);
@@ -684,7 +709,8 @@ function stepPlay(dt){
   const over=wait?(G.idx>=G.steps.length&&nc>=Math.min(G.end,G.lastT+1.5)):nc>=G.end+(G.loop?0:0.5);
   if(over){
     if(G.demo){G.demo=false;rewind();syncCtrls();}
-    else if(G.loop){G.laps++;const ok=G.total>0&&!G.wrong&&!G.miss;if(G.drill){G.drill.ok=ok?G.drill.ok+1:0;if(G.drill.ok>=2){drillDone();return;}}
+    else if(G.loop){G.laps++;const ok=G.total>0&&!G.wrong&&!G.miss&&!G.short;if(G.drill){G.drill.ok=ok?G.drill.ok+1:0;if(G.drill.ok>=2){drillDone();return;}
+        if(SES&&SES.cur!=null&&G.laps>=6){leaveGame();stepDone();openSession('Bel effort ! On reverra ce passage une prochaine fois.');return;}}
       rewind(G.mode==='wait'?1:G.beats);feedback(ok?(G.drill?'Sans faute ! Encore une fois':'Sans faute !'):'On recommence',ok?'#2BB673':'#6C4CE0');}
     else{finish();return;}
   }
@@ -704,7 +730,7 @@ function playNote(m){
     const early=G.cur<G.start-0.6; // la note descend encore : on accepte la bonne touche, on ne compte pas les autres
     const e=st.notes.find(x=>same(x,m)&&!x.state)||st.notes.find(x=>same(x,m)&&x.state==='hit'&&x.rel);
     /* accord : une note relâchée depuis moins d'une seconde compte encore ; au-delà, il faut la rejouer */
-    if(e){e.state='hit';e.rel=0;G.flash[m]={ok:true,t:now};st.notes.forEach(x=>{if(x.rel&&now-x.rel>=1000){x.state=null;x.rel=0;}});if(st.notes.every(x=>x.state==='hit')){G.hits+=st.notes.length;G.idx++;}}
+    if(e){e.state='hit';e.rel=0;holdFrom(m,e);G.flash[m]={ok:true,t:now};st.notes.forEach(x=>{if(x.rel&&now-x.rel>=1000){x.state=null;x.rel=0;}});if(st.notes.every(x=>x.state==='hit')){G.hits+=st.notes.length;G.idx++;}}
     else if(early)return;
     else if(!G.L.rhythm&&!st.notes.some(x=>x.midi===m)&&st.notes.some(x=>!x.state&&x.midi%12===m%12)){
       const o=st.notes.filter(x=>!x.state&&x.midi%12===m%12)[0];G.flash[m]={ok:false,t:now};feedback('C\'est bien un '+nameOf(m)+', mais plus '+(o.midi>m?'à droite →':'← à gauche'),'#B65C00',2500);}
@@ -714,7 +740,7 @@ function playNote(m){
   }else{
     let best=null,near=null;const D=e=>Math.abs(e.t-G.cur);
     G.ev.forEach(e=>{if(e.state||e.auto||D(e)>WIN)return;if(!near||D(e)<D(near)||(D(e)===D(near)&&Math.abs(e.midi-m)<Math.abs(near.midi-m)))near=e;if(same(e,m)&&(!best||D(e)<D(best)))best=e;});
-    if(best){best.state='hit';best.off=G.cur-best.t;G.hits++;G.flash[m]={ok:true,t:now};const d=D(best);feedback(d<0.18?'Parfait !':'Bien !',d<0.18?'#2BB673':'#3E8EF7');}
+    if(best){best.state='hit';best.off=G.cur-best.t;holdFrom(m,best);G.hits++;G.flash[m]={ok:true,t:now};const d=D(best);feedback(d<0.18?'Parfait !':'Bien !',d<0.18?'#2BB673':'#3E8EF7');}
     else{G.wrong++;barError(near?near.t:Math.max(G.start,G.cur));G.flash[m]={ok:false,t:now};if(near)addConf(near.midi,m,near.fl);}
   }
 }
@@ -735,12 +761,60 @@ function quizNote(m){
   else{G.tries++;G.flash[m]={ok:false,t:performance.now()};addConf(G.L.quiz==='staff'?G.target:60+tpc,m,G.acc==='b');feedback('Pas tout à fait…','#E5484D');if(G.tries>=2)G.hint=true;}
 }
 
+/* ---------- Séance du jour : échauffement, passages ratés, puis un morceau réussi ---------- */
+let SES=null; // séance en cours (copie enregistrée dans P.sess pour pouvoir la reprendre dans la journée)
+const lessonOf=id=>ALL.find(x=>x.id===id)||IMP.find(x=>x.id===id);
+const reussie=L=>(P.stars[L.id]||0)>=2;
+const sesDispo=()=>ALL.filter(reussie).length>=2;
+function buildSession(){
+  const day=Math.floor(new Date(dayKey()+'T12:00:00').getTime()/864e5),pick=a=>a.length?a[day%a.length]:null,st=[],pris=L=>st.some(x=>x.id===L.id);
+  const add=(k,L,o)=>{if(L)st.push(Object.assign({k:k,id:L.id},o));};
+  [7,6].forEach(n=>add('Échauffement',pick(ALL.filter((L,i)=>L.level===n&&unlocked(i)))));
+  if(!st.length)add('Échauffement',pick(ALL.filter(L=>L.type==='play'&&reussie(L)))||ALL[0]);
+  Object.entries(P.weak).filter(([id])=>lessonOf(id)).sort((a,b)=>b[1].d-a[1].d).slice(0,2)
+    .forEach(([id,w])=>add('À retravailler',lessonOf(id),{a:w.a,b:w.b,mode:w.mode,hands:w.hands}));
+  add('À apprendre',ALL.find((L,i)=>unlocked(i)&&!reussie(L)&&!pris(L)));
+  /* des morceaux déjà réussis pour finir, jusqu'à 6 étapes en tout */
+  const fun=()=>pick(ALL.concat(IMP).filter(L=>L.type!=='quiz'&&reussie(L)&&L.level!==6&&L.level!==7&&!['n-1','n-3','n-5'].includes(L.id)&&!pris(L)));
+  do{const L=fun();if(!L)break;add('Pour le plaisir',L);}while(st.length<6);
+  return {day:dayKey(),i:0,steps:st};
+}
+function renderSesCard(){
+  const c=$('#sesCard');if(!sesDispo()){c.innerHTML='';return;}
+  const s=P.sess&&P.sess.day===dayKey()?P.sess:null,fini=s&&s.i>=s.steps.length;
+  c.innerHTML='<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><div class="muted" style="font-size:14px">⏱ Environ 5 minutes</div><h2 style="margin-top:4px">'+(fini?'Séance du jour faite ✓':'Ma séance du jour')+'</h2></div><button id="btnSes"'+(fini?' class="ghost"':'')+'>'+(fini?'En refaire une':s&&s.i?'Reprendre ▶':'Commencer ▶')+'</button></div>';
+  $('#btnSes').onclick=()=>{ac();if(fini)P.sess=null;openSession();};
+}
+function openSession(note){
+  let s=P.sess;if(!s||s.day!==dayKey()||s.steps.some(x=>!lessonOf(x.id)))s=buildSession();
+  P.sess=SES=s;save();
+  const fini=s.i>=s.steps.length,box=$('#sesList');box.innerHTML='';
+  $('#sesTitle').textContent=fini?'Séance terminée, '+P.name+' ! 🎉':'Ma séance du jour';
+  $('#sesMsg').textContent=note||(fini?'Bravo, à demain !':s.i?'Étape '+(s.i+1)+' sur '+s.steps.length:'Environ 5 minutes, une étape après l\'autre.');
+  s.steps.forEach((x,i)=>{const d=document.createElement('div'),b=document.createElement('b'),t=document.createElement('div'),sm=document.createElement('small');
+    d.className='ses'+(i<s.i?' ok':'');b.textContent=i<s.i?'✓':i+1;sm.textContent=x.k+(x.a==null?'':' · '+mesTxt(x.a,x.b));
+    t.append(sm,lessonOf(x.id).title);d.append(b,t);box.appendChild(d);});
+  $('#btnSesGo').textContent=fini?'Menu':s.i?'Continuer ▶':'C\'est parti !';
+  $('#btnSesGo').onclick=fini?()=>{renderHome();show('home');}:()=>{ac();playStep(s.steps[s.i]);};
+  $('#btnSesMenu').style.display=fini?'none':'inline-block';
+  show('seance');
+}
+$('#btnSesMenu').onclick=()=>{renderHome();show('home');};
+function playStep(x){
+  const L=lessonOf(x.id);SES.cur=SES.i;
+  if(x.a==null){if(P.plays[L.id])startLesson(L);else openIntro(L);return;}
+  startLesson(L,x.mode);if(G.two&&x.hands)G.hands=x.hands;startDrill(x.a,x.b);
+}
+/* l'étape jouée est validée une seule fois, même si elle rejoue le morceau */
+function stepDone(){if(!SES||SES.cur==null||SES.steps[SES.cur].id!==G.L.id)return;SES.i=SES.cur+1;SES.cur=null;P.sess=SES;save();}
+function sesButton(){if(!SES)return;const b=$('#btnResNext');b.style.display='inline-block';b.disabled=false;b.textContent=SES.i>=SES.steps.length?'Finir la séance ✓':'Suite de la séance →';b.onclick=()=>openSession();}
+
 /* ---------- Bilan : justesse, rythme et mesures à retravailler ---------- */
 function bilan(){
   const wait=G.mode==='wait',hit=G.ev.filter(e=>e.state==='hit'),bars=[];
   const bar=t=>Math.min(G.bars-1,Math.floor(t/G.beats+1e-6));
   G.steps.forEach((st,i)=>{const b=bar(st.t),o=bars[b]||(bars[b]={i:b,bad:0});
-    st.notes.forEach(e=>{if(e.state==='miss')o.bad++;else if(e.off!=null&&Math.abs(e.off)>0.3)o.bad+=0.5;});
+    st.notes.forEach(e=>{if(e.state==='miss')o.bad++;else if(e.off!=null&&Math.abs(e.off)>0.3)o.bad+=0.5;if(e.short)o.bad+=0.5;});
     if(wait&&i&&(st.w||0)>2)o.bad+=0.5;});
   G.barErr.forEach((n,b)=>{const o=bars[b]||(bars[b]={i:b,bad:0});o.bad+=n;});
   const juste=hit.length/Math.max(1,hit.length+G.wrong+G.miss);
@@ -750,16 +824,18 @@ function bilan(){
   /* passage le plus difficile : mesures ratées qui se suivent, 3 au maximum */
   let pire=null;
   for(let a=0;a<G.bars;a++){let sum=0;for(let b=a;b<Math.min(G.bars,a+3);b++){if(!bars[b]||bars[b].bad<1)break;sum+=bars[b].bad;if(!pire||sum>pire.sum)pire={a:a,b:b,sum:sum};}}
-  return {wait:wait,juste:juste,ryt:ryt,avance:avance,bars:bars.filter(Boolean),pire:pire};
+  const longs=hit.filter(e=>e.dur>=2),tenue=longs.length?1-longs.filter(e=>e.short).length/longs.length:null;
+  return {tenue:tenue,wait:wait,juste:juste,ryt:ryt,avance:avance,bars:bars.filter(Boolean),pire:pire};
 }
 const mesTxt=(a,b)=>a===b?'la mesure '+(a+1):'les mesures '+(a+1)+(b===a+1?' et ':' à ')+(b+1);
 function showBilan(){
   const box=$('#bilan');box.style.display=G.kind==='play'&&G.total?'block':'none';if(G.kind!=='play'||!G.total)return;
   const r=bilan(),jauge=(n,v)=>'<div class="jauge"><span>'+n+'</span><div><i style="width:'+Math.round(v*100)+'%"></i></div><b>'+Math.round(v*100)+' %</b></div>';
-  $('#bilJ').innerHTML=jauge(G.L.rhythm?'Frappes':'Justesse',r.juste)+(r.ryt==null?'':jauge(r.wait?'Fluidité':'Rythme',r.ryt));
+  $('#bilJ').innerHTML=jauge(G.L.rhythm?'Frappes':'Justesse',r.juste)+(r.ryt==null?'':jauge(r.wait?'Fluidité':'Rythme',r.ryt))+(r.tenue==null?'':jauge('Tenue',r.tenue));
   let t='';
   if(!r.wait&&Math.abs(r.avance)>0.12)t=r.avance<0?'⏱ Tu joues un peu en avance : écoute bien le métronome. ':'⏱ Tu joues un peu en retard : prépare tes doigts avant la note. ';
   else if(r.wait&&r.ryt!=null&&r.ryt<0.6)t='⏱ Tu cherches encore tes notes, c\'est normal : rejoue, ça viendra tout seul. ';
+  if(r.tenue!=null&&r.tenue<0.8)t+='✋ Garde les notes longues enfoncées jusqu\'au bout. ';
   $('#bilTxt').textContent=t+(r.pire?'Touche une mesure pour la retravailler.':'Aucune mesure à retravailler, bravo !');
   const g=$('#bilMes');g.innerHTML='';
   r.bars.forEach(o=>{const b=document.createElement('button'),k=o.bad>=2?2:o.bad>=1?1:0;b.className='m'+k;b.textContent=(o.i+1)+(k===2?' ✗':k===1?' ~':' ✓');
@@ -781,6 +857,8 @@ function drillDone(){
   $('#resTip').textContent='⭐ Rejoue maintenant tout le morceau pour gagner des étoiles.';$('#resTip').style.display='block';
   $('#btnResNext').style.display='none';
   $('#btnResAgain').textContent='↺ Rejouer tout le morceau';$('#btnResAgain').onclick=()=>{G.speed=d.speed;startLesson(L,d.mode);};
+  const w=P.weak[L.id];if(w&&w.a>=l.a&&w.b<=l.b){delete P.weak[L.id];save();}
+  stepDone();sesButton();
   show('result');
 }
 
@@ -809,6 +887,8 @@ function finish(){
   nb.onclick=()=>{if(nx)openIntro(nx);};
   $('#btnResAgain').textContent='↺ Rejouer';$('#btnResAgain').onclick=()=>startLesson(L,G.mode);
   showBilan();
+  if(G.kind==='play'&&!partial){const w=bilan().pire;if(w)P.weak[L.id]={a:w.a,b:w.b,mode:G.mode,hands:G.hands,d:Date.now()};else delete P.weak[L.id];save();}
+  stepDone();sesButton();
   show('result');
 }
 $('#btnResMenu').onclick=()=>{renderHome();show('home');};
